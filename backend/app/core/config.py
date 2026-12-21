@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "SupplyChainIQ API"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     environment: str = "development"
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
@@ -30,8 +30,18 @@ class Settings(BaseSettings):
         "postgresql+psycopg://supplychainiq:change_me_local_dev_only@localhost:5432/supplychainiq"
     )
 
+    jwt_secret_key: str = "replace-with-a-secure-random-secret-min-32-chars"
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_expire_minutes: int = 60
+
+    ml_artifacts_dir: str = str(ROOT_DIR / "ml" / "artifacts")
+    data_gold_dir: str = str(ROOT_DIR / "data" / "gold")
+
     aws_region: str = "us-east-1"
     bedrock_model_id: str = ""
+
+    auth_rate_limit_per_minute: int = 30
+    enable_dev_copilot_mode: bool = False
 
     @field_validator("environment")
     @classmethod
@@ -49,6 +59,16 @@ class Settings(BaseSettings):
     @property
     def is_bedrock_configured(self) -> bool:
         return bool(self.bedrock_model_id.strip())
+
+    @property
+    def ml_artifacts_path(self) -> Path:
+        p = Path(self.ml_artifacts_dir)
+        return p if p.is_absolute() else (ROOT_DIR / p).resolve()
+
+    @property
+    def data_gold_path(self) -> Path:
+        p = Path(self.data_gold_dir)
+        return p if p.is_absolute() else (ROOT_DIR / p).resolve()
 
 
 @lru_cache(maxsize=1)
