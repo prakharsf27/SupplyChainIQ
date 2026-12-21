@@ -5,7 +5,7 @@
     "target": "is_delayed",
     "dataset_path": "ml_features_delivery.parquet",
     "dataset_rows": 96282,
-    "trained_at": "2026-12-21T13:56:11.688727+00:00",
+    "trained_at": "2026-12-21T17:37:18.717176+00:00",
     "selected_threshold": 0.5,
     "risk_thresholds": {
       "low": "< 0.50",

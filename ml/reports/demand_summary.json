@@ -3,7 +3,7 @@
     "champion_model": "xgboost",
     "task_type": "weekly_category_demand_forecasting",
     "target": "item_quantity",
-    "trained_at": "2026-12-21T13:56:31.387024+00:00",
+    "trained_at": "2026-12-21T17:37:34.884439+00:00",
     "dataset_path": "ml_features_demand.parquet",
     "panel_meta": {
       "last_complete_week": "2018-08-20",

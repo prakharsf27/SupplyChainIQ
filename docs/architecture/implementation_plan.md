@@ -11,7 +11,7 @@
 | **Phase 2** | Olist ingestion, Bronze/Silver/Gold ETL, data quality checks, PostgreSQL load, Airflow DAG + CLI | **Complete** | Real Olist CSVs processed idempotently (Run 1 & Run 2 match), 35/35 DQ passed, reports complete |
 | **Phase 3** | Demand forecasting & delivery delay ML pipelines, baseline comparison, MLflow, SHAP, artifacts | **Complete** | Real chronological metrics logged, XGBoost champions registered in MLflow, 9/9 ML tests passed |
 | **Phase 4** | Full FastAPI backend: SQLAlchemy models, Alembic migrations, JWT/RBAC, all module APIs, reports | **Complete** | 45 OpenAPI paths, migration `1803846f5dfc`, 21/21 backend + 9/9 ML tests passed |
-| **Phase 5** | Full React frontend: all 9 pages, Recharts visualizations, filters, pagination, role-aware views | Pending | Zero hardcoded analytics data, responsive layout, loading/empty/error states, UI tests pass |
+| **Phase 5** | Full React frontend: all 9 pages, Recharts visualizations, filters, pagination, role-aware views | **Complete** | 12 live API-connected pages, 9/9 frontend tests, ESLint + `tsc -b` + Vite build passed |
 | **Phase 6** | Generative AI Copilot: Amazon Bedrock provider abstraction, allowlisted analytics tools, history | Pending | Grounded tool-based responses with citations; explicit unavailable state without creds |
 | **Phase 7** | End-to-end integration, QA, performance checks, CI/CD GitHub Actions | Pending | Full workflow tested from ingestion to UI/reports; CI green |
 | **Phase 8** | AWS deployment (Terraform: S3, CloudFront, ECR, ECS Fargate, RDS, Glue/Athena, CloudWatch) | Pending | Cost/permission plan approved before `terraform apply`; prod smoke tests & cleanup guide |
