@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | **Phase 0** | Project analysis, architecture, API design, ER diagram, risk register | **Complete** | Docs created and reviewed in `docs/` |
 | **Phase 1** | Repository foundation, React + FastAPI scaffolds, PostgreSQL/Docker config, health API + UI, initial tests | **Complete** | Both servers run, health API confirms DB status, pytest + vitest pass |
-| **Phase 2** | Olist ingestion, Bronze/Silver/Gold ETL, data quality checks, PostgreSQL load, Airflow DAG + CLI | Pending | Real Olist CSVs processed idempotently, DQ report passes, data dictionary complete |
-| **Phase 3** | Demand forecasting & delivery delay ML pipelines, baseline comparison, MLflow, SHAP, artifacts | Pending | Real chronological CV metrics logged, artifacts persisted, leakage tests pass |
+| **Phase 2** | Olist ingestion, Bronze/Silver/Gold ETL, data quality checks, PostgreSQL load, Airflow DAG + CLI | **Complete** | Real Olist CSVs processed idempotently (Run 1 & Run 2 match), 35/35 DQ passed, reports complete |
+| **Phase 3** | Demand forecasting & delivery delay ML pipelines, baseline comparison, MLflow, SHAP, artifacts | **Complete** | Real chronological metrics logged, XGBoost champions registered in MLflow, 9/9 ML tests passed |
 | **Phase 4** | Full FastAPI backend: SQLAlchemy models, Alembic migrations, JWT/RBAC, all module APIs, reports | Pending | OpenAPI spec complete, all module endpoints backed by real DB/ML, auth/API tests pass |
 | **Phase 5** | Full React frontend: all 9 pages, Recharts visualizations, filters, pagination, role-aware views | Pending | Zero hardcoded analytics data, responsive layout, loading/empty/error states, UI tests pass |
 | **Phase 6** | Generative AI Copilot: Amazon Bedrock provider abstraction, allowlisted analytics tools, history | Pending | Grounded tool-based responses with citations; explicit unavailable state without creds |

@@ -1,0 +1,539 @@
+{
+  "metadata": {
+    "champion_model": "xgboost",
+    "task_type": "weekly_category_demand_forecasting",
+    "target": "item_quantity",
+    "trained_at": "2026-12-21T13:56:31.387024+00:00",
+    "dataset_path": "ml_features_demand.parquet",
+    "panel_meta": {
+      "last_complete_week": "2018-08-20",
+      "dropped_partial_rows": 148,
+      "dropped_partial_weeks": [
+        "2018-08-27",
+        "2018-09-03"
+      ],
+      "retained_rows": 7696,
+      "categories": 74,
+      "weeks": 104
+    },
+    "backtest_strategy": {
+      "method": "rolling_origin_recursive",
+      "n_folds": 3,
+      "horizon_weeks": 4,
+      "cutoffs": [
+        "2018-05-28",
+        "2018-06-25",
+        "2018-07-23"
+      ]
+    },
+    "horizon_mapping": {
+      "7d": 1,
+      "30d": 4,
+      "90d": 13
+    },
+    "features": [
+      "lag_1w",
+      "lag_2w",
+      "lag_4w",
+      "lag_8w",
+      "roll_mean_4w",
+      "roll_std_4w",
+      "roll_mean_8w",
+      "month",
+      "quarter",
+      "week_of_year",
+      "week_sin",
+      "week_cos",
+      "category_name_en"
+    ],
+    "interval_method": "Empirical residual quantiles (80% & 95%) from rolling-origin backtest; scaled by sqrt(step / max_bt_step) beyond 4 weeks.",
+    "zero_demand_note": "WAPE is used instead of MAPE to avoid division-by-zero on sparse category-weeks."
+  },
+  "metrics": {
+    "champion_model": "xgboost",
+    "models": [
+      {
+        "model_name": "naive",
+        "params": {
+          "strategy": "baseline"
+        },
+        "overall": {
+          "mae": 7.3041,
+          "rmse": 15.2347,
+          "wape": 0.317,
+          "bias": -1.8806,
+          "total_actual": 20458.0,
+          "total_predicted": 18788.0,
+          "n_observations": 888
+        },
+        "top20_categories": {
+          "mae": 20.3708,
+          "rmse": 28.619,
+          "wape": 0.2811,
+          "bias": -5.5708,
+          "total_actual": 17393.0,
+          "total_predicted": 16056.0,
+          "n_observations": 240
+        },
+        "folds": [
+          {
+            "fold": 1,
+            "cutoff": "2018-05-28",
+            "mae": 7.223,
+            "rmse": 16.6697,
+            "wape": 0.3234,
+            "bias": -5.8919,
+            "total_actual": 6612.0,
+            "total_predicted": 4868.0,
+            "n_observations": 296
+          },
+          {
+            "fold": 2,
+            "cutoff": "2018-06-25",
+            "mae": 6.8615,
+            "rmse": 13.1261,
+            "wape": 0.3307,
+            "bias": 0.875,
+            "total_actual": 6141.0,
+            "total_predicted": 6400.0,
+            "n_observations": 296
+          },
+          {
+            "fold": 3,
+            "cutoff": "2018-07-23",
+            "mae": 7.8277,
+            "rmse": 15.6882,
+            "wape": 0.3007,
+            "bias": -0.625,
+            "total_actual": 7705.0,
+            "total_predicted": 7520.0,
+            "n_observations": 296
+          }
+        ]
+      },
+      {
+        "model_name": "seasonal_naive_4w",
+        "params": {
+          "strategy": "baseline"
+        },
+        "overall": {
+          "mae": 9.1689,
+          "rmse": 19.5919,
+          "wape": 0.398,
+          "bias": -1.1171,
+          "total_actual": 20458.0,
+          "total_predicted": 19466.0,
+          "n_observations": 888
+        },
+        "top20_categories": {
+          "mae": 26.2792,
+          "rmse": 36.9014,
+          "wape": 0.3626,
+          "bias": -3.2875,
+          "total_actual": 17393.0,
+          "total_predicted": 16604.0,
+          "n_observations": 240
+        },
+        "folds": [
+          {
+            "fold": 1,
+            "cutoff": "2018-05-28",
+            "mae": 8.8209,
+            "rmse": 19.7088,
+            "wape": 0.3949,
+            "bias": 0.3412,
+            "total_actual": 6612.0,
+            "total_predicted": 6713.0,
+            "n_observations": 296
+          },
+          {
+            "fold": 2,
+            "cutoff": "2018-06-25",
+            "mae": 7.0304,
+            "rmse": 14.2335,
+            "wape": 0.3389,
+            "bias": 1.5912,
+            "total_actual": 6141.0,
+            "total_predicted": 6612.0,
+            "n_observations": 296
+          },
+          {
+            "fold": 3,
+            "cutoff": "2018-07-23",
+            "mae": 11.6554,
+            "rmse": 23.6749,
+            "wape": 0.4478,
+            "bias": -5.2838,
+            "total_actual": 7705.0,
+            "total_predicted": 6141.0,
+            "n_observations": 296
+          }
+        ]
+      },
+      {
+        "model_name": "random_forest",
+        "params": {
+          "n_estimators": 250,
+          "max_depth": 14,
+          "min_samples_leaf": 3
+        },
+        "overall": {
+          "mae": 7.0203,
+          "rmse": 15.5708,
+          "wape": 0.3047,
+          "bias": -0.9607,
+          "total_actual": 20458.0,
+          "total_predicted": 19604.91,
+          "n_observations": 888
+        },
+        "top20_categories": {
+          "mae": 19.9539,
+          "rmse": 29.3724,
+          "wape": 0.2753,
+          "bias": -3.8648,
+          "total_actual": 17393.0,
+          "total_predicted": 16465.44,
+          "n_observations": 240
+        },
+        "folds": [
+          {
+            "fold": 1,
+            "cutoff": "2018-05-28",
+            "mae": 6.0788,
+            "rmse": 15.4437,
+            "wape": 0.2721,
+            "bias": -1.9467,
+            "total_actual": 6612.0,
+            "total_predicted": 6035.79,
+            "n_observations": 296
+          },
+          {
+            "fold": 2,
+            "cutoff": "2018-06-25",
+            "mae": 6.7794,
+            "rmse": 13.7694,
+            "wape": 0.3268,
+            "bias": 1.1744,
+            "total_actual": 6141.0,
+            "total_predicted": 6488.62,
+            "n_observations": 296
+          },
+          {
+            "fold": 3,
+            "cutoff": "2018-07-23",
+            "mae": 8.2027,
+            "rmse": 17.2987,
+            "wape": 0.3151,
+            "bias": -2.1098,
+            "total_actual": 7705.0,
+            "total_predicted": 7080.5,
+            "n_observations": 296
+          }
+        ]
+      },
+      {
+        "model_name": "xgboost",
+        "params": {
+          "n_estimators": 350,
+          "max_depth": 5,
+          "learning_rate": 0.05,
+          "subsample": 0.85,
+          "colsample_bytree": 0.85,
+          "reg_alpha": 0.5,
+          "reg_lambda": 2.0
+        },
+        "overall": {
+          "mae": 6.8984,
+          "rmse": 15.6159,
+          "wape": 0.2994,
+          "bias": -1.5025,
+          "total_actual": 20458.0,
+          "total_predicted": 19123.76,
+          "n_observations": 888
+        },
+        "top20_categories": {
+          "mae": 19.6996,
+          "rmse": 29.4766,
+          "wape": 0.2718,
+          "bias": -4.5671,
+          "total_actual": 17393.0,
+          "total_predicted": 16296.9,
+          "n_observations": 240
+        },
+        "folds": [
+          {
+            "fold": 1,
+            "cutoff": "2018-05-28",
+            "mae": 6.2613,
+            "rmse": 16.9124,
+            "wape": 0.2803,
+            "bias": -3.2244,
+            "total_actual": 6612.0,
+            "total_predicted": 5657.57,
+            "n_observations": 296
+          },
+          {
+            "fold": 2,
+            "cutoff": "2018-06-25",
+            "mae": 6.4627,
+            "rmse": 12.3012,
+            "wape": 0.3115,
+            "bias": 0.8498,
+            "total_actual": 6141.0,
+            "total_predicted": 6392.53,
+            "n_observations": 296
+          },
+          {
+            "fold": 3,
+            "cutoff": "2018-07-23",
+            "mae": 7.9713,
+            "rmse": 17.1529,
+            "wape": 0.3062,
+            "bias": -2.1329,
+            "total_actual": 7705.0,
+            "total_predicted": 7073.66,
+            "n_observations": 296
+          }
+        ]
+      },
+      {
+        "model_name": "lightgbm",
+        "params": {
+          "n_estimators": 350,
+          "max_depth": 6,
+          "num_leaves": 31,
+          "learning_rate": 0.05,
+          "subsample": 0.85,
+          "colsample_bytree": 0.85,
+          "min_child_samples": 15,
+          "verbose": -1
+        },
+        "overall": {
+          "mae": 7.0875,
+          "rmse": 15.9231,
+          "wape": 0.3076,
+          "bias": -1.5756,
+          "total_actual": 20458.0,
+          "total_predicted": 19058.86,
+          "n_observations": 888
+        },
+        "top20_categories": {
+          "mae": 20.3379,
+          "rmse": 30.0744,
+          "wape": 0.2806,
+          "bias": -5.4419,
+          "total_actual": 17393.0,
+          "total_predicted": 16086.94,
+          "n_observations": 240
+        },
+        "folds": [
+          {
+            "fold": 1,
+            "cutoff": "2018-05-28",
+            "mae": 5.9815,
+            "rmse": 15.709,
+            "wape": 0.2678,
+            "bias": -2.6439,
+            "total_actual": 6612.0,
+            "total_predicted": 5829.42,
+            "n_observations": 296
+          },
+          {
+            "fold": 2,
+            "cutoff": "2018-06-25",
+            "mae": 6.8309,
+            "rmse": 12.9201,
+            "wape": 0.3293,
+            "bias": 0.217,
+            "total_actual": 6141.0,
+            "total_predicted": 6205.23,
+            "n_observations": 296
+          },
+          {
+            "fold": 3,
+            "cutoff": "2018-07-23",
+            "mae": 8.4502,
+            "rmse": 18.6261,
+            "wape": 0.3246,
+            "bias": -2.3,
+            "total_actual": 7705.0,
+            "total_predicted": 7024.21,
+            "n_observations": 296
+          }
+        ]
+      }
+    ]
+  },
+  "horizon_summary": {
+    "7d": {
+      "weeks": 1,
+      "total_predicted_units": 1451.4,
+      "lower_80_sum": 1182.6,
+      "upper_80_sum": 2219.5
+    },
+    "30d": {
+      "weeks": 4,
+      "total_predicted_units": 6638.0,
+      "lower_80_sum": 5463.0,
+      "upper_80_sum": 9546.9
+    },
+    "90d": {
+      "weeks": 13,
+      "total_predicted_units": 22430.8,
+      "lower_80_sum": 17340.7,
+      "upper_80_sum": 34391.4
+    }
+  },
+  "top15_category_metrics": [
+    {
+      "category_name_en": "health_beauty",
+      "mae": 68.3917,
+      "rmse": 81.5392,
+      "wape": 0.3396,
+      "bias": -66.6817,
+      "total_actual": 2417.0,
+      "total_predicted": 1616.82,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "bed_bath_table",
+      "mae": 48.0717,
+      "rmse": 52.9716,
+      "wape": 0.2934,
+      "bias": -21.9717,
+      "total_actual": 1966.0,
+      "total_predicted": 1702.34,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "housewares",
+      "mae": 42.2533,
+      "rmse": 47.4179,
+      "wape": 0.3013,
+      "bias": -18.2517,
+      "total_actual": 1683.0,
+      "total_predicted": 1463.98,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "watches_gifts",
+      "mae": 20.8292,
+      "rmse": 25.1655,
+      "wape": 0.1832,
+      "bias": -8.7492,
+      "total_actual": 1364.0,
+      "total_predicted": 1259.01,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "sports_leisure",
+      "mae": 22.145,
+      "rmse": 26.6121,
+      "wape": 0.2044,
+      "bias": 4.7217,
+      "total_actual": 1300.0,
+      "total_predicted": 1356.66,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "furniture_decor",
+      "mae": 26.895,
+      "rmse": 31.8781,
+      "wape": 0.2641,
+      "bias": 13.05,
+      "total_actual": 1222.0,
+      "total_predicted": 1378.6,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "computers_accessories",
+      "mae": 23.2458,
+      "rmse": 25.6792,
+      "wape": 0.2296,
+      "bias": -2.3275,
+      "total_actual": 1215.0,
+      "total_predicted": 1187.07,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "auto",
+      "mae": 19.635,
+      "rmse": 23.2676,
+      "wape": 0.2427,
+      "bias": -7.5267,
+      "total_actual": 971.0,
+      "total_predicted": 880.68,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "telephony",
+      "mae": 17.0142,
+      "rmse": 21.0796,
+      "wape": 0.2925,
+      "bias": -3.4275,
+      "total_actual": 698.0,
+      "total_predicted": 656.87,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "baby",
+      "mae": 10.6117,
+      "rmse": 13.195,
+      "wape": 0.2012,
+      "bias": 0.07,
+      "total_actual": 633.0,
+      "total_predicted": 633.84,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "perfumery",
+      "mae": 9.29,
+      "rmse": 11.3465,
+      "wape": 0.1874,
+      "bias": -4.5533,
+      "total_actual": 595.0,
+      "total_predicted": 540.36,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "pet_shop",
+      "mae": 13.4292,
+      "rmse": 14.2878,
+      "wape": 0.3105,
+      "bias": -3.0675,
+      "total_actual": 519.0,
+      "total_predicted": 482.19,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "stationery",
+      "mae": 11.4683,
+      "rmse": 13.8228,
+      "wape": 0.2698,
+      "bias": -2.835,
+      "total_actual": 510.0,
+      "total_predicted": 475.98,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "garden_tools",
+      "mae": 16.1708,
+      "rmse": 19.7465,
+      "wape": 0.3985,
+      "bias": 12.0958,
+      "total_actual": 487.0,
+      "total_predicted": 632.15,
+      "n_observations": 12
+    },
+    {
+      "category_name_en": "toys",
+      "mae": 8.2108,
+      "rmse": 10.3564,
+      "wape": 0.2044,
+      "bias": 6.2708,
+      "total_actual": 482.0,
+      "total_predicted": 557.25,
+      "n_observations": 12
+    }
+  ]
+}

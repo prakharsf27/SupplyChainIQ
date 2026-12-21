@@ -67,8 +67,9 @@ def _task_validate() -> None:
 
 
 def _task_load_postgres() -> None:
-    from app.db.session import get_engine
     from etl.scripts.load_postgres import load_gold_to_postgres, record_pipeline_execution
+
+    from app.db.session import get_engine
 
     started_at = datetime.now(UTC)
     result = load_gold_to_postgres()

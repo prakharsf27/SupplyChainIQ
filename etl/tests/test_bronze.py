@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-
 from etl.transformations.bronze import run_bronze_ingestion, verify_raw_sources
 
 

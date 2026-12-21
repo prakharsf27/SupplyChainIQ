@@ -9,9 +9,10 @@ for p in (PROJECT_ROOT, PROJECT_ROOT / "backend"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+from etl.scripts.load_postgres import seed_default_roles, upsert_table  # noqa: E402
+
 from app.db.session import check_database_health, get_engine  # noqa: E402
 from app.models import Role, Seller  # noqa: E402
-from etl.scripts.load_postgres import seed_default_roles, upsert_table  # noqa: E402
 
 
 def test_postgres_upsert_is_idempotent() -> None:
