@@ -27,6 +27,8 @@ frontend/.vite/
 # Raw datasets & generated data artifacts (never commit raw Olist CSVs)
 data/raw/*
 !data/raw/.gitkeep
+data/bronze/*
+!data/bronze/.gitkeep
 data/silver/*
 !data/silver/.gitkeep
 data/gold/*
