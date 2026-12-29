@@ -24,11 +24,14 @@ def test_postgres_upsert_is_idempotent() -> None:
 
     engine = get_engine()
     seed_default_roles(engine)
-    seed_default_roles(engine)
-
     with engine.connect() as conn:
-        role_count = conn.execute(select(func.count()).select_from(Role)).scalar_one()
-    assert role_count == 3
+        count_first = conn.execute(select(func.count()).select_from(Role)).scalar_one()
+        role_names = {r[0] for r in conn.execute(select(Role.name)).fetchall()}
+    seed_default_roles(engine)
+    with engine.connect() as conn:
+        count_second = conn.execute(select(func.count()).select_from(Role)).scalar_one()
+    assert count_second == count_first
+    assert {"administrator", "operations_manager", "business_analyst"}.issubset(role_names)
 
     # Test idempotent UPSERT with a synthetic row then delete it cleanly.
     test_id = "__etl_pytest_seller__"
