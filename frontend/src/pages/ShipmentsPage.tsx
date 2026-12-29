@@ -277,7 +277,7 @@ export function ShipmentsPage() {
               </div>
             </div>
             <div>
-              <h4 className="mb-2 font-semibold text-slate-800">Order Items ({detail.items.length})</h4>
+              <h4 className="mb-2 font-semibold text-[#37441E]">Order Items ({detail.items.length})</h4>
               <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full text-left">
                   <thead className="bg-slate-50 text-[10px] uppercase text-slate-500">

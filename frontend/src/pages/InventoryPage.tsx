@@ -110,7 +110,7 @@ export function InventoryPage() {
           className="space-y-3.5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">Scenario Parameters</h3>
+            <h3 className="text-sm font-semibold text-[#37441E]">Scenario Parameters</h3>
             <StatusBadge label="SIMULATED" tone="purple" />
           </div>
 
@@ -238,23 +238,27 @@ export function InventoryPage() {
                 value={formatNumber(result.reorder_point, 1)}
                 subtext={`Lead-time demand: ${formatNumber(result.lead_time_demand, 1)}`}
                 tone="info"
+                headerTone="olive"
               />
               <KpiCard
                 label="Suggested Replenishment"
                 value={formatNumber(result.suggested_replenishment_qty, 1)}
                 subtext={`Target: ${formatNumber(result.target_inventory, 1)}`}
                 tone="warning"
+                headerTone="gold"
               />
               <KpiCard
                 label="Stockout Risk"
                 value={`${(result.estimated_stockout_risk * 100).toFixed(1)}%`}
                 subtext={`Band: ${result.risk_band}`}
                 tone={result.risk_band === 'High' ? 'danger' : result.risk_band === 'Medium' ? 'warning' : 'success'}
+                headerTone="olive"
               />
               <KpiCard
                 label="Projected Remaining"
                 value={formatNumber(result.projected_remaining_inventory, 1)}
                 subtext={`Demand source: ${result.demand_source}`}
+                headerTone="gold"
               />
             </div>
           ) : (

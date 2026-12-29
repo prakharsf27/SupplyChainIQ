@@ -7,12 +7,14 @@ export function KpiCard({
   subtext,
   icon,
   tone = 'default',
+  headerTone = 'default',
 }: {
   label: string;
   value: string;
   subtext?: string;
   icon?: ReactNode;
   tone?: 'default' | 'success' | 'warning' | 'danger' | 'info';
+  headerTone?: 'default' | 'olive' | 'gold';
 }) {
   const toneRing: Record<string, string> = {
     default: 'text-slate-500 bg-slate-100',
@@ -21,14 +23,30 @@ export function KpiCard({
     danger: 'text-rose-700 bg-rose-50',
     info: 'text-sky-700 bg-sky-50',
   };
+  const headerStyles: Record<string, string> = {
+    default: 'bg-transparent text-[#37441E] px-4 pt-4 pb-0',
+    olive: 'bg-[#37441E] text-white px-4 py-2.5',
+    gold: 'bg-[#D4AF37] text-slate-950 px-4 py-2.5',
+  };
+  const isSolidHeader = headerTone !== 'default';
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        {icon && <div className={`rounded-lg p-1.5 ${toneRing[tone]}`}>{icon}</div>}
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className={`flex items-center justify-between gap-2 ${headerStyles[headerTone]}`}>
+        <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
+        {icon && (
+          <div
+            className={`rounded-lg p-1.5 ${
+              isSolidHeader ? 'bg-white/20 text-current' : toneRing[tone]
+            }`}
+          >
+            {icon}
+          </div>
+        )}
       </div>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
-      {subtext && <p className="mt-1 text-xs text-slate-500">{subtext}</p>}
+      <div className={isSolidHeader ? 'p-4' : 'px-4 pb-4 pt-2'}>
+        <p className="text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+        {subtext && <p className="mt-1 text-xs text-slate-500">{subtext}</p>}
+      </div>
     </div>
   );
 }
@@ -37,23 +55,39 @@ export function ChartCard({
   title,
   subtitle,
   action,
+  headerTone = 'default',
   children,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
+  headerTone?: 'default' | 'olive' | 'gold';
   children: ReactNode;
 }) {
+  const isSolid = headerTone !== 'default';
+  const headerClass =
+    headerTone === 'olive'
+      ? 'bg-[#37441E] text-white px-5 py-3'
+      : headerTone === 'gold'
+        ? 'bg-[#D4AF37] text-slate-950 px-5 py-3'
+        : 'px-5 pt-5 pb-0';
+  const titleClass = isSolid ? 'text-sm font-semibold' : 'text-sm font-semibold text-[#37441E]';
+  const subtitleClass =
+    headerTone === 'olive'
+      ? 'mt-0.5 text-xs text-[#e4ecd3]'
+      : headerTone === 'gold'
+        ? 'mt-0.5 text-xs text-slate-800/80'
+        : 'mt-0.5 text-xs text-slate-500';
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className={`flex flex-wrap items-start justify-between gap-2 ${headerClass}`}>
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+          <h3 className={titleClass}>{title}</h3>
+          {subtitle && <p className={subtitleClass}>{subtitle}</p>}
         </div>
         {action}
       </div>
-      {children}
+      <div className={isSolid ? 'p-5' : 'px-5 pb-5 pt-4'}>{children}</div>
     </section>
   );
 }
@@ -191,7 +225,7 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
       <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          <h3 className="text-sm font-semibold text-[#37441E]">{title}</h3>
           <button
             type="button"
             onClick={onClose}

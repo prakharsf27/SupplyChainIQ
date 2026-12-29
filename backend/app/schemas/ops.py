@@ -66,10 +66,20 @@ class ModelMetricItem(BaseModel):
 
 
 class CopilotStatusResponse(BaseModel):
-    provider: Literal["bedrock", "unavailable", "development"]
+    provider: Literal["gemini", "bedrock", "unavailable", "development"]
+    gemini_configured: bool
     bedrock_configured: bool
+    model_name: str | None = None
     available_tools: list[str]
     message: str
+
+
+class CopilotConversationCreateRequest(BaseModel):
+    title: str = Field(default="New conversation", min_length=1, max_length=200)
+
+
+class CopilotConversationRenameRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
 
 
 class CopilotChatRequest(BaseModel):
@@ -83,7 +93,19 @@ class CopilotMessageItem(BaseModel):
     content: str
     tool_sources: dict[str, Any] | None
     provider: str
+    model_name: str | None = None
+    response_metadata: dict[str, Any] | None = None
     created_at: datetime
+
+
+class CopilotChatResponse(BaseModel):
+    conversation_id: uuid.UUID
+    conversation_title: str
+    user_message: CopilotMessageItem
+    assistant_message: CopilotMessageItem
+    provider: str
+    model_name: str
+    tools_used: list[str]
 
 
 class CopilotConversationSummary(BaseModel):

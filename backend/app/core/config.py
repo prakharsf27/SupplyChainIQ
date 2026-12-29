@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-1"
     bedrock_model_id: str = ""
 
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_timeout_seconds: float = 30.0
+    copilot_max_history_messages: int = 8
+    copilot_max_context_chars: int = 12000
+
     auth_rate_limit_per_minute: int = 30
     enable_dev_copilot_mode: bool = False
 
@@ -59,6 +65,10 @@ class Settings(BaseSettings):
     @property
     def is_bedrock_configured(self) -> bool:
         return bool(self.bedrock_model_id.strip())
+
+    @property
+    def is_gemini_configured(self) -> bool:
+        return bool(self.gemini_api_key.strip())
 
     @property
     def ml_artifacts_path(self) -> Path:

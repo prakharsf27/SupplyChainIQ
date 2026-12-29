@@ -99,7 +99,7 @@ export function CopilotPage() {
       <div className="grid gap-5 lg:grid-cols-4">
         <aside className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#37441E]">
               Conversations
             </h3>
             <button

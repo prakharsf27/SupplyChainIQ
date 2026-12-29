@@ -147,7 +147,7 @@ export function DeliveryRiskPage() {
           className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">Pre-Delivery Shipment Input</h3>
+            <h3 className="text-sm font-semibold text-[#37441E]">Pre-Delivery Shipment Input</h3>
             {!canPredict && <StatusBadge label="Viewer: Read-only" tone="warning" />}
           </div>
 

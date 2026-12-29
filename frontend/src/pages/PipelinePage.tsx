@@ -102,6 +102,7 @@ export function PipelinePage() {
               subtext={latest ? `${latest.duration_seconds ?? '—'}s duration` : 'No runs recorded'}
               icon={<GitBranch className="h-4 w-4" />}
               tone={latest?.status === 'succeeded' ? 'success' : 'danger'}
+              headerTone="olive"
             />
             <KpiCard
               label="Rows Processed"
@@ -109,6 +110,7 @@ export function PipelinePage() {
               subtext={`${formatNumber(latest?.records_rejected ?? 0)} quarantined`}
               icon={<Database className="h-4 w-4" />}
               tone="info"
+              headerTone="gold"
             />
             <KpiCard
               label="Data Quality Gate"
@@ -120,12 +122,14 @@ export function PipelinePage() {
               }
               icon={<CheckCircle2 className="h-4 w-4" />}
               tone={dq?.overall_status === 'PASSED' ? 'success' : 'warning'}
+              headerTone="olive"
             />
             <KpiCard
               label="Registered Models"
               value={String(models.length)}
               subtext="Active XGBoost champions"
               tone="info"
+              headerTone="gold"
             />
           </div>
 

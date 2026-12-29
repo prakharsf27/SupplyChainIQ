@@ -109,7 +109,7 @@ export function OverviewPage() {
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#37441E]">
               Start Date
             </label>
             <input
@@ -120,7 +120,7 @@ export function OverviewPage() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#37441E]">
               End Date
             </label>
             <input
@@ -167,6 +167,7 @@ export function OverviewPage() {
               subtext={`${formatNumber(summary.delivered_orders)} delivered`}
               icon={<Package className="h-4 w-4" />}
               tone="info"
+              headerTone="olive"
             />
             <KpiCard
               label="Total Revenue"
@@ -174,6 +175,7 @@ export function OverviewPage() {
               subtext={`Avg order: ${formatCurrencyBRL(summary.avg_order_value)}`}
               icon={<DollarSign className="h-4 w-4" />}
               tone="success"
+              headerTone="gold"
             />
             <KpiCard
               label="On-Time Delivery"
@@ -181,6 +183,7 @@ export function OverviewPage() {
               subtext={`${formatNumber(summary.on_time_orders)} on-time orders`}
               icon={<CheckCircle2 className="h-4 w-4" />}
               tone="success"
+              headerTone="olive"
             />
             <KpiCard
               label="Delayed Shipments"
@@ -188,6 +191,7 @@ export function OverviewPage() {
               subtext={`${formatNumber(summary.delayed_orders)} late deliveries`}
               icon={<ShieldAlert className="h-4 w-4" />}
               tone="danger"
+              headerTone="gold"
             />
           </div>
 
@@ -197,18 +201,21 @@ export function OverviewPage() {
               value={summary.avg_delivery_days !== null ? `${summary.avg_delivery_days} days` : '—'}
               subtext="Purchase to customer delivery"
               icon={<Clock className="h-4 w-4" />}
+              headerTone="gold"
             />
             <KpiCard
               label="Marketplace Sellers"
               value={formatNumber(summary.active_sellers)}
               subtext="Active in selected period"
               icon={<Store className="h-4 w-4" />}
+              headerTone="olive"
             />
             <KpiCard
               label="Product Categories"
               value={formatNumber(summary.active_categories)}
               subtext="English-mapped Olist categories"
               icon={<Tag className="h-4 w-4" />}
+              headerTone="gold"
             />
             <KpiCard
               label="Cancelled Orders"
@@ -216,11 +223,12 @@ export function OverviewPage() {
               subtext="Excluded from demand models"
               icon={<ShieldAlert className="h-4 w-4" />}
               tone="warning"
+              headerTone="olive"
             />
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <ChartCard title="Revenue Trend (BRL)" subtitle="Monthly gross item revenue from Gold layer">
+            <ChartCard title="Revenue Trend (BRL)" subtitle="Monthly gross item revenue from Gold layer" headerTone="olive">
               {trends.length === 0 ? (
                 <EmptyState title="No trend data" description="Adjust date filters to view trends." />
               ) : (
@@ -245,7 +253,7 @@ export function OverviewPage() {
               )}
             </ChartCard>
 
-            <ChartCard title="Order Volume Over Time" subtitle="Monthly distinct orders & items sold">
+            <ChartCard title="Order Volume Over Time" subtitle="Monthly distinct orders & items sold" headerTone="gold">
               {trends.length === 0 ? (
                 <EmptyState title="No volume data" description="Adjust date filters to view volume." />
               ) : (
@@ -284,6 +292,7 @@ export function OverviewPage() {
             <ChartCard
               title="Top Product Categories by Revenue"
               subtitle="Order value & delay rate across top 10 categories"
+              headerTone="gold"
             >
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -301,6 +310,7 @@ export function OverviewPage() {
             <ChartCard
               title="Delivery Delay Rate by State (Top 12)"
               subtitle="Percentage of delivered orders arriving after estimated date"
+              headerTone="olive"
             >
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -317,7 +327,7 @@ export function OverviewPage() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
-            <ChartCard title="Order Status Distribution" subtitle="All processed orders">
+            <ChartCard title="Order Status Distribution" subtitle="All processed orders" headerTone="olive">
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={statuses}>
@@ -339,6 +349,7 @@ export function OverviewPage() {
               <ChartCard
                 title="Marketplace Seller Overview"
                 subtitle={`Top vs. underperforming sellers (minimum ${sellers?.min_orders_threshold ?? 20} orders)`}
+                headerTone="gold"
               >
                 {sellers && (
                   <div className="grid gap-4 md:grid-cols-2">
@@ -386,7 +397,7 @@ export function OverviewPage() {
 
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#37441E]">
                 Platform Delivery Roadmap
               </h3>
               <span className="text-[11px] text-slate-400">

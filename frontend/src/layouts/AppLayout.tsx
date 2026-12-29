@@ -108,12 +108,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D4AF37] text-slate-950">
               <BarChart3 className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-sm font-semibold tracking-tight text-white">SupplyChainIQ</p>
-              <p className="text-[11px] text-slate-400">Control Tower</p>
+              <p className="text-sm font-semibold tracking-tight text-[#D4AF37]">SupplyChainIQ</p>
+              <p className="text-[11px] text-[#E6CA6A]/80">Control Tower</p>
             </div>
           </div>
           <button
@@ -126,38 +126,40 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Primary navigation">
-          {visibleItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-sky-500/15 text-sky-300 ring-1 ring-inset ring-sky-500/30'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
+        <div className="flex flex-1 flex-col overflow-hidden bg-[#37441E]">
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Primary navigation">
+            {visibleItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  onClick={() => setSidebarOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-white/15 text-white ring-1 ring-inset ring-white/30'
+                        : 'text-[#f2f6e9] hover:bg-[#2B3517] hover:text-white'
+                    }`
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
 
-        <div className="border-t border-slate-800 px-5 py-4 text-xs text-slate-400">
-          <div className="flex items-center gap-2 text-slate-200">
-            <Activity className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="font-medium">Phase 5 — Live Platform</span>
+          <div className="border-t border-[#2B3517] px-5 py-4 text-xs text-[#e4ecd3]">
+            <div className="flex items-center gap-2 text-white">
+              <Activity className="h-3.5 w-3.5 text-lime-200" />
+              <span className="font-medium">Phase 5 — Live Platform</span>
+            </div>
+            <p className="mt-1 leading-relaxed text-[#e4ecd3]">
+              Connected to PostgreSQL ETL warehouse &amp; XGBoost v1 inference APIs.
+            </p>
           </div>
-          <p className="mt-1 leading-relaxed text-slate-400">
-            Connected to PostgreSQL ETL warehouse &amp; XGBoost v1 inference APIs.
-          </p>
         </div>
       </aside>
 
@@ -178,7 +180,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <span>/</span>
                 <span className="text-slate-600">{currentTitle}</span>
               </div>
-              <h1 className="text-sm font-semibold text-slate-900 sm:text-base">{currentTitle}</h1>
+              <h1 className="text-sm font-semibold text-[#37441E] sm:text-base">{currentTitle}</h1>
             </div>
           </div>
 

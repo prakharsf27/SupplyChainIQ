@@ -227,22 +227,26 @@ export function ForecastsPage() {
                 subtext={`${forecast.horizon_label} (${forecast.horizon_weeks} week${forecast.horizon_weeks > 1 ? 's' : ''})`}
                 icon={<TrendingUp className="h-4 w-4" />}
                 tone="info"
+                headerTone="olive"
               />
               <KpiCard
                 label="80% Lower Bound"
                 value={formatNumber(forecast.total_lower_80, 1)}
                 subtext="Empirical residual q10"
+                headerTone="gold"
               />
               <KpiCard
                 label="80% Upper Bound"
                 value={formatNumber(forecast.total_upper_80, 1)}
                 subtext="Empirical residual q90"
+                headerTone="olive"
               />
               <KpiCard
                 label="Champion Model"
                 value={`XGBoost v${forecast.model_version}`}
                 subtext="29.94% backtest WAPE"
                 tone="success"
+                headerTone="gold"
               />
             </div>
           )}
