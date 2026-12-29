@@ -1,0 +1,50 @@
+{
+  "champion_model": "xgboost",
+  "task_type": "weekly_category_demand_forecasting",
+  "target": "item_quantity",
+  "trained_at": "2026-12-21T17:37:34.884439+00:00",
+  "dataset_path": "ml_features_demand.parquet",
+  "panel_meta": {
+    "last_complete_week": "2018-08-20",
+    "dropped_partial_rows": 148,
+    "dropped_partial_weeks": [
+      "2018-08-27",
+      "2018-09-03"
+    ],
+    "retained_rows": 7696,
+    "categories": 74,
+    "weeks": 104
+  },
+  "backtest_strategy": {
+    "method": "rolling_origin_recursive",
+    "n_folds": 3,
+    "horizon_weeks": 4,
+    "cutoffs": [
+      "2018-05-28",
+      "2018-06-25",
+      "2018-07-23"
+    ]
+  },
+  "horizon_mapping": {
+    "7d": 1,
+    "30d": 4,
+    "90d": 13
+  },
+  "features": [
+    "lag_1w",
+    "lag_2w",
+    "lag_4w",
+    "lag_8w",
+    "roll_mean_4w",
+    "roll_std_4w",
+    "roll_mean_8w",
+    "month",
+    "quarter",
+    "week_of_year",
+    "week_sin",
+    "week_cos",
+    "category_name_en"
+  ],
+  "interval_method": "Empirical residual quantiles (80% & 95%) from rolling-origin backtest; scaled by sqrt(step / max_bt_step) beyond 4 weeks.",
+  "zero_demand_note": "WAPE is used instead of MAPE to avoid division-by-zero on sparse category-weeks."
+}

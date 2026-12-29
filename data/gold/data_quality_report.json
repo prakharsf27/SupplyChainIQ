@@ -1,0 +1,289 @@
+{
+  "generated_at": "2026-12-21T17:36:56.094506+00:00",
+  "overall_status": "PASSED",
+  "total_checks": 35,
+  "passed_checks": 35,
+  "failed_checks": 0,
+  "checks": [
+    {
+      "check_name": "customers_no_missing_required",
+      "category": "missing_required_fields",
+      "table": "customers",
+      "passed": true,
+      "details": "Null count across ['customer_id', 'customer_unique_id', 'zip_code_prefix', 'state']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "sellers_no_missing_required",
+      "category": "missing_required_fields",
+      "table": "sellers",
+      "passed": true,
+      "details": "Null count across ['seller_id', 'zip_code_prefix', 'state']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "products_no_missing_required",
+      "category": "missing_required_fields",
+      "table": "products",
+      "passed": true,
+      "details": "Null count across ['product_id', 'category_name_en']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "orders_no_missing_required",
+      "category": "missing_required_fields",
+      "table": "orders",
+      "passed": true,
+      "details": "Null count across ['order_id', 'customer_id', 'order_status', 'purchase_ts']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_items_no_missing_required",
+      "category": "missing_required_fields",
+      "table": "order_items",
+      "passed": true,
+      "details": "Null count across ['order_id', 'order_item_id', 'product_id', 'seller_id', 'price']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_payments_no_missing_required",
+      "category": "missing_required_fields",
+      "table": "order_payments",
+      "passed": true,
+      "details": "Null count across ['order_id', 'payment_sequential', 'payment_value']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_reviews_no_missing_required",
+      "category": "missing_required_fields",
+      "table": "order_reviews",
+      "passed": true,
+      "details": "Null count across ['review_id', 'order_id', 'review_score', 'review_creation_ts']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "customers_unique_pk",
+      "category": "duplicate_keys",
+      "table": "customers",
+      "passed": true,
+      "details": "Duplicate count on ['customer_id']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "sellers_unique_pk",
+      "category": "duplicate_keys",
+      "table": "sellers",
+      "passed": true,
+      "details": "Duplicate count on ['seller_id']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "products_unique_pk",
+      "category": "duplicate_keys",
+      "table": "products",
+      "passed": true,
+      "details": "Duplicate count on ['product_id']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "orders_unique_pk",
+      "category": "duplicate_keys",
+      "table": "orders",
+      "passed": true,
+      "details": "Duplicate count on ['order_id']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_items_unique_pk",
+      "category": "duplicate_keys",
+      "table": "order_items",
+      "passed": true,
+      "details": "Duplicate count on ['order_id', 'order_item_id']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_payments_unique_pk",
+      "category": "duplicate_keys",
+      "table": "order_payments",
+      "passed": true,
+      "details": "Duplicate count on ['order_id', 'payment_sequential']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_reviews_unique_pk",
+      "category": "duplicate_keys",
+      "table": "order_reviews",
+      "passed": true,
+      "details": "Duplicate count on ['review_id', 'order_id']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "shipment_analytics_unique_pk",
+      "category": "duplicate_keys",
+      "table": "shipment_analytics",
+      "passed": true,
+      "details": "Duplicate count on ['order_id']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "weekly_category_demand_unique_pk",
+      "category": "duplicate_keys",
+      "table": "weekly_category_demand",
+      "passed": true,
+      "details": "Duplicate count on ['week_start_date', 'category_name_en']: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "valid_required_timestamps",
+      "category": "invalid_timestamps",
+      "table": "orders/order_items/order_reviews",
+      "passed": true,
+      "details": "null purchase_ts=0, shipping_limit_ts=0, review_creation_ts=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "valid_numeric_ranges",
+      "category": "invalid_numeric_values",
+      "table": "order_items/order_payments/order_reviews",
+      "passed": true,
+      "details": "neg_price=0, neg_freight=0, neg_payment=0, bad_review_score=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "orders_fk_customers",
+      "category": "foreign_key_integrity",
+      "table": "orders",
+      "passed": true,
+      "details": "Orphan foreign key count: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_items_fk_orders",
+      "category": "foreign_key_integrity",
+      "table": "order_items",
+      "passed": true,
+      "details": "Orphan foreign key count: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_items_fk_products",
+      "category": "foreign_key_integrity",
+      "table": "order_items",
+      "passed": true,
+      "details": "Orphan foreign key count: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_items_fk_sellers",
+      "category": "foreign_key_integrity",
+      "table": "order_items",
+      "passed": true,
+      "details": "Orphan foreign key count: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_payments_fk_orders",
+      "category": "foreign_key_integrity",
+      "table": "order_payments",
+      "passed": true,
+      "details": "Orphan foreign key count: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_reviews_fk_orders",
+      "category": "foreign_key_integrity",
+      "table": "order_reviews",
+      "passed": true,
+      "details": "Orphan foreign key count: 0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "no_impossible_delivery_timelines",
+      "category": "impossible_delivery_timelines",
+      "table": "orders",
+      "passed": true,
+      "details": "delivered<purchase=0, delivered<carrier=0, carrier<purchase=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "category_translation_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "category_translation",
+      "passed": true,
+      "details": "bronze=71, silver=71, quarantined=0, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "customers_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "customers",
+      "passed": true,
+      "details": "bronze=99441, silver=99441, quarantined=0, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "sellers_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "sellers",
+      "passed": true,
+      "details": "bronze=3095, silver=3095, quarantined=0, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "products_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "products",
+      "passed": true,
+      "details": "bronze=32951, silver=32951, quarantined=0, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "geolocation_zip_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "geolocation_zip",
+      "passed": true,
+      "details": "bronze=1000163, silver=19011, quarantined=29, collapsed=981123",
+      "failed_count": 0
+    },
+    {
+      "check_name": "orders_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "orders",
+      "passed": true,
+      "details": "bronze=99441, silver=99252, quarantined=189, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_items_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "order_items",
+      "passed": true,
+      "details": "bronze=112650, silver=112413, quarantined=237, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_payments_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "order_payments",
+      "passed": true,
+      "details": "bronze=103886, silver=103692, quarantined=194, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "order_reviews_row_count_reconciliation",
+      "category": "record_count_consistency",
+      "table": "order_reviews",
+      "passed": true,
+      "details": "bronze=99224, silver=99036, quarantined=188, collapsed=0",
+      "failed_count": 0
+    },
+    {
+      "check_name": "ml_features_delivery_no_post_delivery_leakage",
+      "category": "ml_leakage_guard",
+      "table": "ml_features_delivery",
+      "passed": true,
+      "details": "No forbidden post-delivery columns present",
+      "failed_count": 0
+    }
+  ]
+}
