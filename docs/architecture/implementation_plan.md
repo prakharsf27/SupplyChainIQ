@@ -12,7 +12,7 @@
 | **Phase 3** | Demand forecasting & delivery delay ML pipelines, baseline comparison, MLflow, SHAP, artifacts | **Complete** | Real chronological metrics logged, XGBoost champions registered in MLflow, 9/9 ML tests passed |
 | **Phase 4** | Full FastAPI backend: SQLAlchemy models, Alembic migrations, JWT/RBAC, all module APIs, reports | **Complete** | 45 OpenAPI paths, migration `1803846f5dfc`, 21/21 backend + 9/9 ML tests passed |
 | **Phase 5** | Full React frontend: all 9 pages, Recharts visualizations, filters, pagination, role-aware views | **Complete** | 12 live API-connected pages, 9/9 frontend tests, ESLint + `tsc -b` + Vite build passed |
-| **Phase 6** | Generative AI Copilot: Amazon Bedrock provider abstraction, allowlisted analytics tools, history | Pending | Grounded tool-based responses with citations; explicit unavailable state without creds |
+| **Phase 6** | Generative AI Copilot: Google Gemini provider abstraction, allowlisted analytics tools, history | **Complete** | Async `google-genai` (`gemini-3.5-flash-lite`), 7 read-only tools, Markdown UI, CRUD, tests passed |
 | **Phase 7** | End-to-end integration, QA, performance checks, CI/CD GitHub Actions | Pending | Full workflow tested from ingestion to UI/reports; CI green |
 | **Phase 8** | AWS deployment (Terraform: S3, CloudFront, ECR, ECS Fargate, RDS, Glue/Athena, CloudWatch) | Pending | Cost/permission plan approved before `terraform apply`; prod smoke tests & cleanup guide |
 

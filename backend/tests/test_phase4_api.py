@@ -360,19 +360,24 @@ def test_pipeline_monitoring_and_models_admin_only(auth_tokens: dict[str, str]) 
 
 
 def test_copilot_foundation_reports_unavailable_honestly(auth_tokens: dict[str, str]) -> None:
+    from unittest.mock import patch
+
+    from app.services.copilot_service import UnavailableProvider
+
     hdr = _hdr(auth_tokens["viewer"])
     st = client.get("/api/v1/copilot/status", headers=hdr)
     assert st.status_code == 200
-    assert st.json()["provider"] == "unavailable"
-    assert st.json()["bedrock_configured"] is False
+    assert st.json()["provider"] in ("gemini", "unavailable")
+    assert "get_dashboard_kpis" in st.json()["available_tools"]
 
-    chat = client.post(
-        "/api/v1/copilot/chat",
-        headers=hdr,
-        json={"message": "Which states have the highest delivery delay rates?"},
-    )
+    with patch("app.api.v1.copilot.get_llm_provider", return_value=UnavailableProvider()):
+        chat = client.post(
+            "/api/v1/copilot/chat",
+            headers=hdr,
+            json={"message": "Which states have the highest delivery delay rates?"},
+        )
     assert chat.status_code == 503
-    assert "not configured" in chat.json()["error"]["message"].lower()
+    assert "no ai provider is configured" in chat.json()["error"]["message"].lower()
 
     convs = client.get("/api/v1/copilot/conversations", headers=hdr)
     assert convs.status_code == 200

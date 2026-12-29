@@ -1,0 +1,31 @@
+# Render Blueprint (Config Only — NO resources are created automatically)
+# Note: ml/artifacts/ is gitignored by default. Ensure serving artifacts (1.23 MiB)
+# are available in the deployment build (e.g., via release asset download or private branch).
+services:
+  - type: web
+    name: supplychainiq-api
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: pip install -r backend/requirements-prod.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ML_ARTIFACTS_DIR
+        value: ml/artifacts
+      - key: DATA_GOLD_DIR
+        value: data/gold

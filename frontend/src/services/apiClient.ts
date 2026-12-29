@@ -1,7 +1,15 @@
 import axios, { AxiosError } from 'axios';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:8000/api/v1';
+const envBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+
+if (!envBaseUrl && import.meta.env.PROD) {
+  // Surface configuration error explicitly instead of silently targeting localhost in production.
+  console.error(
+    'SupplyChainIQ configuration error: VITE_API_BASE_URL is not set for production build.',
+  );
+}
+
+export const API_BASE_URL = envBaseUrl || (import.meta.env.DEV ? 'http://localhost:8000/api/v1' : '/api/v1');
 
 export const TOKEN_STORAGE_KEY = 'supplychainiq_access_token';
 

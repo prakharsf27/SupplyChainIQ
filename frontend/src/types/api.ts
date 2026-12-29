@@ -382,8 +382,10 @@ export interface ModelMetricItem {
 }
 
 export interface CopilotStatus {
-  provider: 'bedrock' | 'unavailable' | 'development';
+  provider: 'gemini' | 'bedrock' | 'unavailable' | 'development';
+  gemini_configured: boolean;
   bedrock_configured: boolean;
+  model_name: string | null;
   available_tools: string[];
   message: string;
 }
@@ -401,5 +403,22 @@ export interface CopilotMessageItem {
   content: string;
   tool_sources: Record<string, unknown> | null;
   provider: string;
+  model_name?: string | null;
+  response_metadata?: {
+    latency_ms?: number;
+    tools_used?: string[];
+    data_origins?: string[];
+    total_tokens?: number | null;
+  } | null;
   created_at: string;
+}
+
+export interface CopilotChatResponse {
+  conversation_id: string;
+  conversation_title: string;
+  user_message: CopilotMessageItem;
+  assistant_message: CopilotMessageItem;
+  provider: string;
+  model_name: string;
+  tools_used: string[];
 }

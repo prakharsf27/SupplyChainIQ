@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   CategoryPerformanceItem,
+  CopilotChatResponse,
   CopilotConversationSummary,
   CopilotMessageItem,
   CopilotStatus,
@@ -173,17 +174,31 @@ export const pipelineApi = {
     apiClient.get<ModelMetricItem[]>(`/models/${modelId}/metrics`).then((r) => r.data),
 };
 
-// GenAI Copilot Foundation
+// GenAI Copilot (Google Gemini)
 export const copilotApi = {
   status: () => apiClient.get<CopilotStatus>('/copilot/status').then((r) => r.data),
+  createConversation: (title = 'New conversation') =>
+    apiClient
+      .post<CopilotConversationSummary>('/copilot/conversations', { title })
+      .then((r) => r.data),
   conversations: () =>
     apiClient.get<CopilotConversationSummary[]>('/copilot/conversations').then((r) => r.data),
+  renameConversation: (conversationId: string, title: string) =>
+    apiClient
+      .patch<CopilotConversationSummary>(`/copilot/conversations/${conversationId}`, { title })
+      .then((r) => r.data),
+  deleteConversation: (conversationId: string) =>
+    apiClient.delete(`/copilot/conversations/${conversationId}`).then(() => undefined),
   messages: (conversationId: string) =>
     apiClient
       .get<CopilotMessageItem[]>(`/copilot/conversations/${conversationId}/messages`)
       .then((r) => r.data),
   chat: (message: string, conversationId?: string) =>
     apiClient
-      .post('/copilot/chat', { message, conversation_id: conversationId || null })
+      .post<CopilotChatResponse>(
+        '/copilot/chat',
+        { message, conversation_id: conversationId || null },
+        { timeout: 45000 },
+      )
       .then((r) => r.data),
 };

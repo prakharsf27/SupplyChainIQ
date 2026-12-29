@@ -1,0 +1,46 @@
+name: SupplyChainIQ CI
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+jobs:
+  frontend:
+    name: Frontend Lint, Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build
+        env:
+          VITE_API_BASE_URL: https://example-placeholder.invalid/api/v1
+
+  backend:
+    name: Backend Lint & Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --upgrade pip && pip install -r requirements.txt
+      - run: ruff check app tests --line-length 120 --select E,F,I,UP
+      - run: pytest tests/test_config.py tests/test_health.py -v
+        env:
+          ENVIRONMENT: test
+          JWT_SECRET_KEY: ci-ephemeral-test-secret-not-for-production
