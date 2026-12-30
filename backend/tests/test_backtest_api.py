@@ -124,3 +124,14 @@ def test_backtest_category_specific_and_horizon_validation(role_tokens: dict[str
         params={"cutoff_date": "2018-05-21", "horizon": "30d", "category": "nonexistent_cat"},
     )
     assert bad_cat.status_code == 422
+
+
+def test_backtest_missing_artifact_error_does_not_leak_commands(tmp_path) -> None:
+    from app.services.backtest_service import DemandBacktestService
+
+    with pytest.raises(FileNotFoundError) as exc:
+        DemandBacktestService(artifacts_dir=tmp_path)
+    msg = str(exc.value)
+    assert "python" not in msg.lower()
+    assert str(tmp_path) not in msg
+    assert "temporarily unavailable" in msg.lower()

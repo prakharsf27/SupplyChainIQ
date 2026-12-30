@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import threading
+import time as _time
 from datetime import UTC, date, datetime, time
 from typing import Any
 
@@ -18,8 +20,44 @@ from app.models import (
     WeeklyCategoryDemand,
 )
 
-# Minimum historical delivered orders required before treating seller metrics as statistically stable.
+# Minimum delivered orders required before seller metrics are statistically stable.
 SELLER_MIN_HISTORY_ORDERS = 10
+
+# Bounded in-process TTL cache strictly for immutable historical Olist read aggregations.
+# Mutable operational tables (users, copilot, scenarios, predictions, reports) are never cached.
+_CACHE_TTL_SECONDS = 300.0
+_CACHE_MAX_ENTRIES = 64
+_cache_lock = threading.Lock()
+_analytics_cache: dict[tuple[Any, ...], tuple[float, Any]] = {}
+
+
+def _cache_get(key: tuple[Any, ...]) -> Any | None:
+    now = _time.monotonic()
+    with _cache_lock:
+        entry = _analytics_cache.get(key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if now >= expires_at:
+            _analytics_cache.pop(key, None)
+            return None
+        return value
+
+
+def _cache_set(key: tuple[Any, ...], value: Any) -> Any:
+    expires_at = _time.monotonic() + _CACHE_TTL_SECONDS
+    with _cache_lock:
+        if len(_analytics_cache) >= _CACHE_MAX_ENTRIES:
+            oldest_key = min(_analytics_cache, key=lambda k: _analytics_cache[k][0])
+            _analytics_cache.pop(oldest_key, None)
+        _analytics_cache[key] = (expires_at, value)
+    return value
+
+
+def clear_analytics_cache() -> None:
+    """Explicit cache invalidation hook (e.g., after an ETL refresh or in tests)."""
+    with _cache_lock:
+        _analytics_cache.clear()
 
 
 def _date_bounds(
@@ -79,6 +117,11 @@ def get_dashboard_summary(
     end_date: date | None = None,
     category: str | None = None,
 ) -> dict[str, Any]:
+    cache_key = ("dashboard_summary", str(start_date), str(end_date), (category or "").lower())
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     stmt = select(
         func.count(ShipmentAnalytics.order_id).label("total_orders"),
         func.count(case((ShipmentAnalytics.order_status == "delivered", 1))).label(
@@ -113,26 +156,33 @@ def get_dashboard_summary(
     evaluated = delayed + on_time
     total_rev = round(float(row["total_revenue"] or 0.0), 2)
 
-    return {
-        "total_orders": total_orders,
-        "delivered_orders": int(row["delivered_orders"] or 0),
-        "delayed_orders": delayed,
-        "on_time_orders": on_time,
-        "cancelled_orders": int(row["cancelled_orders"] or 0),
-        "on_time_delivery_pct": round((on_time / evaluated) * 100.0, 2) if evaluated > 0 else 0.0,
-        "delayed_delivery_pct": round((delayed / evaluated) * 100.0, 2) if evaluated > 0 else 0.0,
-        "avg_delivery_days": round(float(row["avg_delivery_days"]), 2)
-        if row["avg_delivery_days"] is not None
-        else None,
-        "total_revenue": total_rev,
-        "avg_order_value": round(total_rev / total_orders, 2) if total_orders > 0 else 0.0,
-        "active_sellers": active_sellers,
-        "active_categories": int(row["active_categories"] or 0),
-        "date_range": {
-            "min_purchase_ts": row["min_ts"].isoformat() if row["min_ts"] else None,
-            "max_purchase_ts": row["max_ts"].isoformat() if row["max_ts"] else None,
+    return _cache_set(
+        cache_key,
+        {
+            "total_orders": total_orders,
+            "delivered_orders": int(row["delivered_orders"] or 0),
+            "delayed_orders": delayed,
+            "on_time_orders": on_time,
+            "cancelled_orders": int(row["cancelled_orders"] or 0),
+            "on_time_delivery_pct": (
+                round((on_time / evaluated) * 100.0, 2) if evaluated > 0 else 0.0
+            ),
+            "delayed_delivery_pct": (
+                round((delayed / evaluated) * 100.0, 2) if evaluated > 0 else 0.0
+            ),
+            "avg_delivery_days": round(float(row["avg_delivery_days"]), 2)
+            if row["avg_delivery_days"] is not None
+            else None,
+            "total_revenue": total_rev,
+            "avg_order_value": round(total_rev / total_orders, 2) if total_orders > 0 else 0.0,
+            "active_sellers": active_sellers,
+            "active_categories": int(row["active_categories"] or 0),
+            "date_range": {
+                "min_purchase_ts": row["min_ts"].isoformat() if row["min_ts"] else None,
+                "max_purchase_ts": row["max_ts"].isoformat() if row["max_ts"] else None,
+            },
         },
-    }
+    )
 
 
 def get_demand_trends(
@@ -237,7 +287,9 @@ def list_shipments(
         "total_order_value": ShipmentAnalytics.total_order_value,
     }
     order_col = sort_map.get(sort_by, ShipmentAnalytics.purchase_ts)
-    order_expr = order_col.asc().nulls_last() if sort_dir == "asc" else order_col.desc().nulls_last()
+    order_expr = (
+        order_col.asc().nulls_last() if sort_dir == "asc" else order_col.desc().nulls_last()
+    )
 
     count_stmt = select(func.count(ShipmentAnalytics.order_id))
     count_stmt = _apply_shipment_filters(
@@ -463,8 +515,6 @@ def list_sellers(
         agg = agg.where(Seller.state == state.upper().strip())
 
     subq = agg.subquery()
-    total = int(db.execute(select(func.count()).select_from(subq)).scalar_one() or 0)
-
     sort_cols = {
         "reliability_score": subq.c.reliability_score,
         "total_orders": subq.c.total_orders,
@@ -475,9 +525,20 @@ def list_sellers(
     sc = sort_cols.get(sort_by, subq.c.reliability_score)
     order_expr = sc.asc().nulls_last() if sort_dir == "asc" else sc.desc().nulls_last()
 
+    # Single-pass window COUNT(*) avoids scanning seller_performance_daily twice per page load.
     rows = db.execute(
-        select(subq).order_by(order_expr).offset((page - 1) * page_size).limit(page_size)
+        select(subq, func.count().over().label("_total_count"))
+        .order_by(order_expr)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     ).mappings().all()
+
+    if rows:
+        total = int(rows[0]["_total_count"] or 0)
+    elif page > 1:
+        total = int(db.execute(select(func.count()).select_from(subq)).scalar_one() or 0)
+    else:
+        total = 0
 
     items = []
     for r in rows:
@@ -596,6 +657,11 @@ def get_seller_detail(db: Session, seller_id: str) -> dict[str, Any] | None:
 
 
 def get_seller_geo_stats(db: Session) -> list[dict[str, Any]]:
+    cache_key = ("seller_geo_stats",)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     spd = SellerPerformanceDaily
     rows = db.execute(
         select(
@@ -629,4 +695,4 @@ def get_seller_geo_stats(db: Session) -> list[dict[str, Any]]:
                 "gross_sales": round(float(r["gross_sales"] or 0.0), 2),
             }
         )
-    return out
+    return _cache_set(cache_key, out)

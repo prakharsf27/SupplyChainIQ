@@ -1,5 +1,6 @@
 import { Suspense, lazy, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingSkeleton } from './components/ui';
 import { AuthProvider } from './context/AuthContext';
@@ -61,7 +62,9 @@ function ProtectedPage({
   return (
     <ProtectedRoute allowedRoles={roles}>
       <AppLayout>
-        <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+        </ErrorBoundary>
       </AppLayout>
     </ProtectedRoute>
   );

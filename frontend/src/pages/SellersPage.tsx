@@ -46,6 +46,7 @@ export function SellersPage() {
   const [detail, setDetail] = useState<SellerDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [metaError, setMetaError] = useState<string | null>(null);
 
   const loadSellers = useCallback(async () => {
     setLoading(true);
@@ -67,18 +68,27 @@ export function SellersPage() {
     }
   }, [page, stateFilter, minOrders, sortBy, sortDir]);
 
-  useEffect(() => {
-    void loadSellers();
-  }, [loadSellers]);
-
-  useEffect(() => {
+  const loadSupplementary = useCallback(() => {
+    setMetaError(null);
     Promise.all([sellersApi.geo(), sellersApi.methodology()])
       .then(([g, m]) => {
         setGeo(g.slice(0, 12));
         setMethodology(m);
       })
-      .catch(() => {});
+      .catch((err) => {
+        setMetaError(
+          extractApiError(err, 'Unable to load geographic summary right now. Please retry.'),
+        );
+      });
   }, []);
+
+  useEffect(() => {
+    void loadSellers();
+  }, [loadSellers]);
+
+  useEffect(() => {
+    loadSupplementary();
+  }, [loadSupplementary]);
 
   async function openDetail(sellerId: string) {
     try {
@@ -102,6 +112,8 @@ export function SellersPage() {
           are flagged as insufficient history.
         </p>
       </div>
+
+      {metaError && <ErrorBanner message={metaError} onRetry={loadSupplementary} />}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <ChartCard

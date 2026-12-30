@@ -1,0 +1,266 @@
+{
+  "generated_at": "2026-12-30T10:53:57.778128+00:00",
+  "model_name": "xgboost",
+  "baseline_name": "naive_last_week",
+  "dataset_span": {
+    "first_complete_week": "2016-08-29",
+    "last_complete_week": "2018-08-20",
+    "excluded_incomplete_weeks": [
+      "2018-08-27",
+      "2018-09-03"
+    ],
+    "excluded_incomplete_rows": 148,
+    "categories": 74,
+    "complete_weeks": 104,
+    "zero_demand_handling": "Observed zero-demand category-weeks within complete weeks (<= 2018-08-20) are retained as genuine zeros. Trailing incomplete weeks after 2018-08-20 are excluded from both training and evaluation."
+  },
+  "horizon_mapping": {
+    "7d": 1,
+    "30d": 4,
+    "90d": 13
+  },
+  "cutoffs": [
+    {
+      "cutoff_date": "2017-10-23",
+      "train_rows": 4514,
+      "train_weeks": 61,
+      "max_eval_weeks": 13,
+      "supported_horizons": [
+        "7d",
+        "30d",
+        "90d"
+      ],
+      "eval_end_date": "2018-01-22",
+      "metrics_4w_or_max": {
+        "n_observations": 296,
+        "n_zero_actuals": 81,
+        "total_actual": 7423.0,
+        "total_predicted": 4715.87,
+        "mae": 11.1854,
+        "rmse": 34.803,
+        "wape": 0.446,
+        "mape": 0.5641,
+        "mape_n_nonzero": 215,
+        "mape_excluded_zeros": 81,
+        "bias": -9.1457,
+        "normalized_score": 55.4,
+        "coverage_80": 0.6182,
+        "baseline_wape": 0.4633,
+        "wape_improvement_vs_baseline": 0.0173
+      }
+    },
+    {
+      "cutoff_date": "2018-01-29",
+      "train_rows": 5550,
+      "train_weeks": 75,
+      "max_eval_weeks": 13,
+      "supported_horizons": [
+        "7d",
+        "30d",
+        "90d"
+      ],
+      "eval_end_date": "2018-04-30",
+      "metrics_4w_or_max": {
+        "n_observations": 296,
+        "n_zero_actuals": 65,
+        "total_actual": 7747.0,
+        "total_predicted": 7788.77,
+        "mae": 7.5301,
+        "rmse": 18.2512,
+        "wape": 0.2877,
+        "mape": 0.6459,
+        "mape_n_nonzero": 231,
+        "mape_excluded_zeros": 65,
+        "bias": 0.1411,
+        "normalized_score": 71.23,
+        "coverage_80": 0.6689,
+        "baseline_wape": 0.2614,
+        "wape_improvement_vs_baseline": -0.0263
+      }
+    },
+    {
+      "cutoff_date": "2018-03-26",
+      "train_rows": 6142,
+      "train_weeks": 83,
+      "max_eval_weeks": 13,
+      "supported_horizons": [
+        "7d",
+        "30d",
+        "90d"
+      ],
+      "eval_end_date": "2018-06-25",
+      "metrics_4w_or_max": {
+        "n_observations": 296,
+        "n_zero_actuals": 56,
+        "total_actual": 7433.0,
+        "total_predicted": 6972.75,
+        "mae": 5.8513,
+        "rmse": 11.7463,
+        "wape": 0.233,
+        "mape": 0.4475,
+        "mape_n_nonzero": 240,
+        "mape_excluded_zeros": 56,
+        "bias": -1.5549,
+        "normalized_score": 76.7,
+        "coverage_80": 0.6791,
+        "baseline_wape": 0.2407,
+        "wape_improvement_vs_baseline": 0.0077
+      }
+    },
+    {
+      "cutoff_date": "2018-05-21",
+      "train_rows": 6734,
+      "train_weeks": 91,
+      "max_eval_weeks": 13,
+      "supported_horizons": [
+        "7d",
+        "30d",
+        "90d"
+      ],
+      "eval_end_date": "2018-08-20",
+      "metrics_4w_or_max": {
+        "n_observations": 296,
+        "n_zero_actuals": 67,
+        "total_actual": 6229.0,
+        "total_predicted": 6063.96,
+        "mae": 7.0611,
+        "rmse": 17.244,
+        "wape": 0.3355,
+        "mape": 0.6222,
+        "mape_n_nonzero": 229,
+        "mape_excluded_zeros": 67,
+        "bias": -0.5576,
+        "normalized_score": 66.45,
+        "coverage_80": 0.7804,
+        "baseline_wape": 0.3829,
+        "wape_improvement_vs_baseline": 0.0474
+      }
+    },
+    {
+      "cutoff_date": "2018-06-25",
+      "train_rows": 7104,
+      "train_weeks": 96,
+      "max_eval_weeks": 8,
+      "supported_horizons": [
+        "7d",
+        "30d"
+      ],
+      "eval_end_date": "2018-08-20",
+      "metrics_4w_or_max": {
+        "n_observations": 296,
+        "n_zero_actuals": 68,
+        "total_actual": 6141.0,
+        "total_predicted": 6313.15,
+        "mae": 6.6437,
+        "rmse": 12.7018,
+        "wape": 0.3202,
+        "mape": 0.576,
+        "mape_n_nonzero": 228,
+        "mape_excluded_zeros": 68,
+        "bias": 0.5816,
+        "normalized_score": 67.98,
+        "coverage_80": 0.6486,
+        "baseline_wape": 0.3307,
+        "wape_improvement_vs_baseline": 0.0105
+      }
+    },
+    {
+      "cutoff_date": "2018-07-23",
+      "train_rows": 7400,
+      "train_weeks": 100,
+      "max_eval_weeks": 4,
+      "supported_horizons": [
+        "7d",
+        "30d"
+      ],
+      "eval_end_date": "2018-08-20",
+      "metrics_4w_or_max": {
+        "n_observations": 296,
+        "n_zero_actuals": 55,
+        "total_actual": 7705.0,
+        "total_predicted": 7121.09,
+        "mae": 7.5994,
+        "rmse": 16.8161,
+        "wape": 0.2919,
+        "mape": 0.5921,
+        "mape_n_nonzero": 241,
+        "mape_excluded_zeros": 55,
+        "bias": -1.9727,
+        "normalized_score": 70.81,
+        "coverage_80": 0.6351,
+        "baseline_wape": 0.3007,
+        "wape_improvement_vs_baseline": 0.0088
+      }
+    },
+    {
+      "cutoff_date": "2018-08-13",
+      "train_rows": 7622,
+      "train_weeks": 103,
+      "max_eval_weeks": 1,
+      "supported_horizons": [
+        "7d"
+      ],
+      "eval_end_date": "2018-08-20",
+      "metrics_4w_or_max": {
+        "n_observations": 74,
+        "n_zero_actuals": 17,
+        "total_actual": 1175.0,
+        "total_predicted": 1994.89,
+        "mae": 11.7385,
+        "rmse": 24.1503,
+        "wape": 0.7393,
+        "mape": 1.1377,
+        "mape_n_nonzero": 57,
+        "mape_excluded_zeros": 17,
+        "bias": 11.0796,
+        "normalized_score": 26.07,
+        "coverage_80": 0.6622,
+        "baseline_wape": 0.7762,
+        "wape_improvement_vs_baseline": 0.0369
+      }
+    }
+  ],
+  "pooled_backtest_metrics": {
+    "n_observations": 4810,
+    "n_zero_actuals": 1053,
+    "total_actual": 114293.0,
+    "total_predicted": 110917.76,
+    "mae": 8.9499,
+    "rmse": 19.8939,
+    "wape": 0.3767,
+    "mape": 0.8169,
+    "mape_n_nonzero": 3757,
+    "mape_excluded_zeros": 1053,
+    "bias": -0.7017,
+    "normalized_score": 62.33,
+    "coverage_80": 0.6713,
+    "baseline_wape": 0.3808,
+    "wape_improvement_vs_baseline": 0.0041
+  },
+  "champion_reference": {
+    "champion_model": "xgboost",
+    "overall_backtest_4w": {
+      "mae": 6.8984,
+      "rmse": 15.6159,
+      "wape": 0.2994,
+      "bias": -1.5025,
+      "total_actual": 20458.0,
+      "total_predicted": 19123.76,
+      "n_observations": 888
+    },
+    "naive_backtest_4w": {
+      "mae": 7.3041,
+      "rmse": 15.2347,
+      "wape": 0.317,
+      "bias": -1.8806,
+      "total_actual": 20458.0,
+      "total_predicted": 18788.0,
+      "n_observations": 888
+    }
+  },
+  "artifacts": {
+    "results_rows": 4810,
+    "history_rows": 7696
+  },
+  "seasonality_note": "The Olist dataset contains only one Black Friday peak (week 2017-11-20, 3,490 units). Tree models trained with calendar features learn a sharp seasonal spike for week_of_year 47 (~mid-November 2018), whereas pre-November 2017 cutoffs cannot anticipate that unseen event."
+}

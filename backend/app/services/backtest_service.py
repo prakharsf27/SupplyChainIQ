@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -12,6 +13,8 @@ import numpy as np
 import pandas as pd
 
 from app.core.config import ROOT_DIR, get_settings
+
+logger = logging.getLogger("supplychainiq.backtest")
 
 HORIZON_WEEKS: dict[str, int] = {"7d": 1, "30d": 4, "90d": 13}
 
@@ -32,9 +35,9 @@ class DemandBacktestService:
         history_path = self.artifacts_dir / "backtest_history.parquet"
 
         if not (meta_path.is_file() and results_path.is_file() and history_path.is_file()):
+            logger.error("Demand backtest artifacts missing under %s", self.artifacts_dir)
             raise FileNotFoundError(
-                "Demand backtesting artifacts are missing. "
-                "Run `python -m ml.training.run_demand_backtest`."
+                "Demand backtesting data is temporarily unavailable. Please try again later."
             )
 
         self.metadata: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))

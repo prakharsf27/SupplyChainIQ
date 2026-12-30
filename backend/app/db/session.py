@@ -18,9 +18,11 @@ def get_engine() -> Engine:
     return create_engine(
         settings.database_url,
         pool_pre_ping=True,
-        pool_size=5,
-        max_overflow=10,
-        connect_args={"connect_timeout": 3},
+        pool_size=3,
+        max_overflow=5,
+        pool_recycle=240,
+        pool_timeout=15,
+        connect_args={"connect_timeout": 10},
     )
 
 
