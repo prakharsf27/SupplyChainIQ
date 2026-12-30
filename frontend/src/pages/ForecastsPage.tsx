@@ -32,7 +32,7 @@ import type {
   ForecastRunSummary,
   HorizonLabel,
 } from '../types/api';
-import { formatDateTime, formatNumber } from '../utils/formatters';
+import { formatCategoryLabel, formatDateTime, formatNumber } from '../utils/formatters';
 
 const HORIZON_OPTIONS: Array<{ value: HorizonLabel; label: string; weeks: number }> = [
   { value: '7d', label: '7 days (1 week)', weeks: 1 },
@@ -166,7 +166,9 @@ export function ForecastsPage() {
       return {
         horizonLabel: forecast.horizon_label,
         horizonWeeks: forecast.horizon_weeks,
-        categoryLabel: selectedCategory || 'All 74 Categories',
+        categoryLabel: selectedCategory
+          ? formatCategoryLabel(selectedCategory)
+          : 'All 74 Categories',
         totalPredicted: forecast.total_predicted_units,
         totalLower80: forecast.total_lower_80,
         totalUpper80: forecast.total_upper_80,
@@ -197,7 +199,9 @@ export function ForecastsPage() {
       return {
         horizonLabel: selectedRunSummary.horizon_label,
         horizonWeeks: selectedRunSummary.horizon_weeks,
-        categoryLabel: selectedRunSummary.category_filter || 'All 74 Categories',
+        categoryLabel: selectedRunSummary.category_filter
+          ? formatCategoryLabel(selectedRunSummary.category_filter)
+          : 'All 74 Categories',
         totalPredicted: Math.round(totalPredicted * 100) / 100,
         totalLower80: Math.round(totalLower80 * 100) / 100,
         totalUpper80: Math.round(totalUpper80 * 100) / 100,
@@ -297,58 +301,68 @@ export function ForecastsPage() {
             </p>
           </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500">
-              Horizon
-            </label>
-            <select
-              value={horizon}
-              onChange={(e) => setHorizon(e.target.value as HorizonLabel)}
-              className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800"
-            >
-              {HORIZON_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-500">
-              Product Category
-            </label>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800"
-            >
-              <option value="">All 74 Categories (Aggregate)</option>
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+          <div className="flex flex-col gap-4 rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)] sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label
+                  htmlFor="forecast-horizon"
+                  className="block text-[11px] font-semibold uppercase tracking-wide text-[#37441E]"
+                >
+                  Forecast Horizon
+                </label>
+                <select
+                  id="forecast-horizon"
+                  value={horizon}
+                  onChange={(e) => setHorizon(e.target.value as HorizonLabel)}
+                  className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 transition-colors hover:border-slate-400"
+                >
+                  {HORIZON_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="forecast-category"
+                  className="block text-[11px] font-semibold uppercase tracking-wide text-[#37441E]"
+                >
+                  Product Category
+                </label>
+                <select
+                  id="forecast-category"
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="mt-1 min-w-[210px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 transition-colors hover:border-slate-400"
+                >
+                  <option value="">All 74 Categories (Aggregate)</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {formatCategoryLabel(cat)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-        <div className="flex items-center gap-2">
-          {!canGenerate && (
-            <StatusBadge label="Viewer: Read-only" tone="warning" />
-          )}
-          <button
-            type="button"
-            disabled={!canGenerate || generating || loading}
-            onClick={() => void handleGenerate()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-xs font-medium text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-            Generate Forecast
-          </button>
-        </div>
-      </div>
+            <div className="flex items-center gap-2.5">
+              {!canGenerate && <StatusBadge label="Viewer: Read-only" tone="warning" />}
+              <button
+                type="button"
+                disabled={!canGenerate || generating || loading}
+                onClick={() => void handleGenerate()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#37441E] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#2B3517] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {generating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Play className="h-3.5 w-3.5" />
+                )}
+                Generate Forecast
+              </button>
+            </div>
+          </div>
 
       {error && <ErrorBanner message={error} onRetry={() => void loadMetadata()} />}
 
@@ -484,14 +498,23 @@ export function ForecastsPage() {
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
-                      data={activeSummary.categoryTotals.slice(0, 10)}
+                      data={activeSummary.categoryTotals.slice(0, 10).map((c) => ({
+                        ...c,
+                        label: formatCategoryLabel(c.category_name_en),
+                      }))}
                       layout="vertical"
-                      margin={{ left: 20, right: 16 }}
+                      margin={{ left: 12, right: 16 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis type="number" tick={{ fontSize: 11 }} />
-                      <YAxis type="category" dataKey="category_name_en" width={130} tick={{ fontSize: 11 }} />
-                      <Tooltip formatter={(v: unknown) => [`${formatNumber(Number(v), 1)} units`, 'Predicted']} />
+                      <XAxis
+                        type="number"
+                        tick={{ fontSize: 11 }}
+                        tickFormatter={(v: number) => formatNumber(v, 0)}
+                      />
+                      <YAxis type="category" dataKey="label" width={145} tick={{ fontSize: 11 }} />
+                      <Tooltip
+                        formatter={(v: unknown) => [`${formatNumber(Number(v), 1)} units`, 'Predicted']}
+                      />
                       <Bar dataKey="predicted_qty" name="Predicted Units" fill="#37441E" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -534,7 +557,9 @@ export function ForecastsPage() {
                               {run.horizon_label} ({run.horizon_weeks}w)
                             </td>
                             <td className="px-3 py-2 text-slate-600">
-                              {run.category_filter || 'All (74)'}
+                              {run.category_filter
+                                ? formatCategoryLabel(run.category_filter)
+                                : 'All (74)'}
                             </td>
                             <td className="px-3 py-2 text-right font-mono text-slate-800">
                               {formatNumber(run.total_predicted_units, 1)}

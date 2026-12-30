@@ -30,7 +30,7 @@ import type {
   BacktestOptionsResponse,
   HorizonLabel,
 } from '../types/api';
-import { formatNumber } from '../utils/formatters';
+import { formatCategoryLabel, formatNumber } from '../utils/formatters';
 
 function fmtPct(v: number | null | undefined, digits = 1): string {
   if (v === null || v === undefined) return 'N/A';
@@ -225,7 +225,7 @@ export function BacktestPanel() {
             <option value="">All {options.categories.length} Categories</option>
             {options.categories.map((cat) => (
               <option key={cat} value={cat}>
-                {cat}
+                {formatCategoryLabel(cat)}
               </option>
             ))}
           </select>
@@ -307,7 +307,11 @@ export function BacktestPanel() {
                 <History className="h-4 w-4" />
                 <span>
                   Selected Window Metrics — Cutoff {evaluation.cutoff_date}, {evaluation.eval_weeks}w
-                  evaluation ({evaluation.category || `All ${options.categories.length} categories`})
+                  evaluation (
+                  {evaluation.category
+                    ? formatCategoryLabel(evaluation.category)
+                    : `All ${options.categories.length} categories`}
+                  )
                 </span>
               </div>
               <StatusBadge
@@ -328,7 +332,7 @@ export function BacktestPanel() {
               <KpiCard
                 label="Derived Score: 100×(1−WAPE)"
                 value={m.normalized_score !== null ? m.normalized_score.toFixed(1) : 'N/A'}
-                subtext="Derived score — not statistical accuracy"
+                subtext="Derived score — not guaranteed accuracy"
                 icon={<Activity className="h-4 w-4" />}
                 headerTone="olive"
               />
@@ -604,9 +608,19 @@ export function BacktestPanel() {
             )}
           </ChartCard>
 
-          <p className="text-[11px] text-slate-500">
-            <strong>Seasonality note:</strong> {evaluation.seasonality_note}
-          </p>
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-[11px] leading-relaxed text-slate-600">
+            <p>
+              <strong className="text-[#37441E]">Metric guide:</strong> <strong>WAPE</strong>{' '}
+              (Weighted Absolute Percentage Error) weights errors by actual demand volume, avoiding
+              division-by-zero on sparse category-weeks. The <strong>80% prediction interval</strong>{' '}
+              is estimated from empirical pre-cutoff validation residuals (q10–q90) and scaled with
+              horizon length.
+            </p>
+            <p className="mt-1">
+              <strong className="text-[#37441E]">Seasonality limitation:</strong>{' '}
+              {evaluation.seasonality_note}
+            </p>
+          </div>
         </>
       )}
     </div>

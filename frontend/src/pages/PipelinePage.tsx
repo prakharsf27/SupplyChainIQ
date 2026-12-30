@@ -82,7 +82,7 @@ export function PipelinePage() {
           type="button"
           onClick={() => void loadAll()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#37441E] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#2B3517] disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh

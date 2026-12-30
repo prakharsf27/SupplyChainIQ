@@ -133,7 +133,7 @@ describe('BacktestPanel', () => {
     await waitFor(() => {
       expect(screen.getByText('66.5')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Derived score — not statistical accuracy/i)).toBeInTheDocument();
+    expect(screen.getByText(/Derived score — not guaranteed accuracy/i)).toBeInTheDocument();
     expect(screen.getByText('33.55%')).toBeInTheDocument();
     expect(screen.getByText(/Beats naive by \+4\.74% WAPE/i)).toBeInTheDocument();
     expect(screen.getByText('78.0%')).toBeInTheDocument();

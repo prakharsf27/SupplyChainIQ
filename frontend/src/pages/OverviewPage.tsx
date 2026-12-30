@@ -52,10 +52,10 @@ const ROADMAP = [
   { id: 'P2', label: 'ETL Pipeline', status: 'Complete' },
   { id: 'P3', label: 'ML Models', status: 'Complete' },
   { id: 'P4', label: 'Backend APIs', status: 'Complete' },
-  { id: 'P5', label: 'Frontend UI', status: 'In Progress' },
-  { id: 'P6', label: 'AI Copilot', status: 'Planned' },
-  { id: 'P7', label: 'QA & CI/CD', status: 'Planned' },
-  { id: 'P8', label: 'AWS Deploy', status: 'Planned' },
+  { id: 'P5', label: 'Frontend UI', status: 'Complete' },
+  { id: 'P6', label: 'AI Copilot', status: 'Complete' },
+  { id: 'P7', label: 'QA & CI/CD', status: 'Complete' },
+  { id: 'P8', label: 'Cloud Deploy', status: 'In Progress' },
 ];
 
 export function OverviewPage() {

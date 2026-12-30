@@ -22,7 +22,7 @@ import type {
   CopilotMessageItem,
   CopilotStatus,
 } from '../types/api';
-import { formatDateTime } from '../utils/formatters';
+import { formatDateTime, formatMathText } from '../utils/formatters';
 
 const SUGGESTED_QUESTIONS = [
   'Why are shipments getting delayed?',
@@ -338,16 +338,17 @@ export function CopilotPage() {
                   title="Ask SupplyChainIQ Copilot"
                   description="Get grounded answers using real 2016–2018 Olist metrics, XGBoost v1 forecasts & delay risk scores, marketplace seller reliability, simulated inventory scenarios, and pipeline health."
                 />
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="grid gap-2.5 sm:grid-cols-2">
                   {SUGGESTED_QUESTIONS.map((q) => (
                     <button
                       key={q}
                       type="button"
                       onClick={() => void sendQuestion(q)}
                       disabled={sending}
-                      className="rounded-full border border-[#37441E]/25 bg-slate-50 px-3 py-1.5 text-xs text-[#37441E] transition hover:bg-[#37441E] hover:text-white disabled:opacity-50"
+                      className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-[#37441E]/40 hover:bg-[#37441E]/[0.04] hover:text-[#37441E] disabled:opacity-50"
                     >
-                      {q}
+                      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C19A24]" />
+                      <span className="leading-snug">{q}</span>
                     </button>
                   ))}
                 </div>
@@ -382,10 +383,12 @@ export function CopilotPage() {
                       </div>
 
                       {isUser ? (
-                        <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+                        <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{m.content}</p>
                       ) : (
-                        <div className="prose prose-xs max-w-none space-y-2 leading-relaxed text-slate-800 [&_h1]:text-sm [&_h1]:font-semibold [&_h2]:text-xs [&_h2]:font-semibold [&_h3]:text-xs [&_h3]:font-semibold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_strong]:text-[#37441E] [&_table]:w-full [&_table]:border-collapse [&_table]:text-[11px] [&_td]:border [&_td]:border-slate-200 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-100 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_ul]:list-disc [&_ul]:pl-4">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                        <div className="max-w-none space-y-2.5 text-[13px] leading-relaxed text-slate-800 [&_blockquote]:border-l-2 [&_blockquote]:border-[#D4AF37] [&_blockquote]:bg-white [&_blockquote]:px-3 [&_blockquote]:py-1.5 [&_blockquote]:text-slate-600 [&_code]:rounded [&_code]:bg-slate-200/70 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-slate-900 [&_h1]:mt-3 [&_h1]:text-[15px] [&_h1]:font-semibold [&_h1]:text-[#37441E] [&_h2]:mt-3 [&_h2]:text-sm [&_h2]:font-semibold [&_h2]:text-[#37441E] [&_h3]:mt-2 [&_h3]:text-[13px] [&_h3]:font-semibold [&_h3]:text-[#37441E] [&_li]:my-1 [&_ol]:list-decimal [&_ol]:space-y-0.5 [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-slate-900 [&_pre]:p-3 [&_pre]:text-slate-100 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-slate-100 [&_strong]:font-semibold [&_strong]:text-[#37441E] [&_table]:my-2 [&_table]:w-full [&_table]:overflow-hidden [&_table]:rounded-lg [&_table]:border-collapse [&_table]:border [&_table]:border-slate-200 [&_table]:text-[11.5px] [&_tbody_tr:nth-child(even)]:bg-white [&_td]:border [&_td]:border-slate-200 [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-[#37441E]/10 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-[#37441E] [&_ul]:list-disc [&_ul]:space-y-0.5 [&_ul]:pl-5">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {formatMathText(m.content)}
+                          </ReactMarkdown>
                         </div>
                       )}
 
@@ -420,10 +423,14 @@ export function CopilotPage() {
             )}
 
             {sending && (
-              <div className="flex justify-start">
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B5921E]" />
-                  Retrieving read-only supply chain metrics &amp; thinking with Gemini...
+              <div className="flex justify-start" role="status" aria-live="polite">
+                <div className="inline-flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700 shadow-sm">
+                  <span className="flex items-center gap-1" aria-hidden="true">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#37441E] [animation-delay:-0.2s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#D4AF37] [animation-delay:-0.1s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#37441E]" />
+                  </span>
+                  <span>Retrieving read-only supply chain metrics &amp; composing answer...</span>
                 </div>
               </div>
             )}

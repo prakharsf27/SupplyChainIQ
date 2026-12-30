@@ -131,7 +131,7 @@ export function ReportsPage() {
               onClick={() => setReportType(rt.value)}
               className={`rounded-xl border p-3.5 text-left transition ${
                 reportType === rt.value
-                  ? 'border-sky-500 bg-sky-50/70 ring-1 ring-sky-500/30'
+                  ? 'border-[#37441E] bg-[#37441E]/5 ring-1 ring-[#37441E]/25'
                   : 'border-slate-200 bg-white hover:bg-slate-50'
               }`}
             >
@@ -217,7 +217,7 @@ export function ReportsPage() {
             type="button"
             disabled={!canGenerate || downloading}
             onClick={() => void handleDownload()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-xs font-medium text-white hover:bg-sky-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#37441E] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#2B3517] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             Generate &amp; Download
