@@ -130,9 +130,18 @@ def test_auth_register_login_me_logout_cycle() -> None:
 
 def test_rbac_enforcement_across_roles(auth_tokens: dict[str, str]) -> None:
     # Viewer cannot access pipeline monitoring, user management, inventory sim, or reports.
-    assert client.get("/api/v1/pipeline/latest", headers=_hdr(auth_tokens["viewer"])).status_code == 403
-    assert client.get("/api/v1/pipeline/latest", headers=_hdr(auth_tokens["analyst"])).status_code == 403
-    assert client.get("/api/v1/pipeline/latest", headers=_hdr(auth_tokens["admin"])).status_code == 200
+    assert (
+        client.get("/api/v1/pipeline/latest", headers=_hdr(auth_tokens["viewer"])).status_code
+        == 403
+    )
+    assert (
+        client.get("/api/v1/pipeline/latest", headers=_hdr(auth_tokens["analyst"])).status_code
+        == 403
+    )
+    assert (
+        client.get("/api/v1/pipeline/latest", headers=_hdr(auth_tokens["admin"])).status_code
+        == 200
+    )
 
     assert client.get("/api/v1/auth/users", headers=_hdr(auth_tokens["analyst"])).status_code == 403
     assert client.get("/api/v1/auth/users", headers=_hdr(auth_tokens["admin"])).status_code == 200
@@ -153,6 +162,139 @@ def test_rbac_enforcement_across_roles(auth_tokens: dict[str, str]) -> None:
         ).status_code
         == 403
     )
+
+
+def test_register_ignores_role_override_and_defaults_to_viewer() -> None:
+    email = f"pytest_norole_{uuid.uuid4().hex[:8]}@example.com"
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "full_name": "Attempted Admin",
+            "password": "StrongPassword1!",
+            "role": "admin",
+        },
+    )
+    assert reg.status_code == 201
+    data = reg.json()
+    assert data["user"]["role"] == "viewer"
+    uid = uuid.UUID(data["user"]["id"])
+
+    with Session(get_engine()) as session:
+        for row in session.execute(select(AuditLog).where(AuditLog.user_id == uid)).scalars():
+            session.delete(row)
+        session.flush()
+        u = session.get(User, uid)
+        if u is not None:
+            session.delete(u)
+        session.commit()
+
+
+def test_admin_user_role_management_and_self_guard(auth_tokens: dict[str, str]) -> None:
+    admin_me = client.get("/api/v1/auth/me", headers=_hdr(auth_tokens["admin"])).json()
+    viewer_me = client.get("/api/v1/auth/me", headers=_hdr(auth_tokens["viewer"])).json()
+    analyst_me = client.get("/api/v1/auth/me", headers=_hdr(auth_tokens["analyst"])).json()
+
+    # Non-admins cannot promote themselves or modify any user role.
+    self_promote_viewer = client.patch(
+        f"/api/v1/auth/users/{viewer_me['id']}",
+        headers=_hdr(auth_tokens["viewer"]),
+        json={"role": "admin"},
+    )
+    assert self_promote_viewer.status_code == 403
+
+    self_promote_analyst = client.patch(
+        f"/api/v1/auth/users/{analyst_me['id']}",
+        headers=_hdr(auth_tokens["analyst"]),
+        json={"role": "admin"},
+    )
+    assert self_promote_analyst.status_code == 403
+
+    # Admin cannot change their own role or deactivate themselves.
+    admin_self_demote = client.patch(
+        f"/api/v1/auth/users/{admin_me['id']}",
+        headers=_hdr(auth_tokens["admin"]),
+        json={"role": "viewer"},
+    )
+    assert admin_self_demote.status_code == 403
+
+    admin_self_deactivate = client.patch(
+        f"/api/v1/auth/users/{admin_me['id']}",
+        headers=_hdr(auth_tokens["admin"]),
+        json={"role": "admin", "is_active": False},
+    )
+    assert admin_self_deactivate.status_code == 403
+
+    # Admin can promote and demote another user across viewer -> analyst -> admin -> viewer.
+    for target_role in ("analyst", "admin", "viewer"):
+        res = client.patch(
+            f"/api/v1/auth/users/{viewer_me['id']}",
+            headers=_hdr(auth_tokens["admin"]),
+            json={"role": target_role},
+        )
+        assert res.status_code == 200
+        assert res.json()["role"] == target_role
+
+
+def test_cannot_demote_or_deactivate_last_active_admin() -> None:
+    from unittest.mock import MagicMock
+
+    from fastapi import HTTPException
+    from starlette.requests import Request
+
+    from app.api.v1.auth import update_user_role
+    from app.core.deps import AuthenticatedUser
+    from app.schemas.auth import UpdateUserRoleRequest
+
+    target_id = uuid.uuid4()
+    actor_id = uuid.uuid4()
+    fake_user = User(
+        id=target_id,
+        email="sole_admin@example.com",
+        full_name="Sole Admin",
+        password_hash="hashed",
+        role_id=1,
+        is_active=True,
+    )
+
+    first_result = MagicMock()
+    first_result.first.return_value = (fake_user, "admin")
+    second_result = MagicMock()
+    second_result.all.return_value = [(target_id, "admin")]
+
+    fake_db = MagicMock()
+    fake_db.execute.side_effect = [first_result, second_result]
+
+    actor = AuthenticatedUser(
+        id=actor_id,
+        email="other_admin@example.com",
+        full_name="Other Admin",
+        role="admin",
+        jti="jti-test",
+        token_exp_ts=9999999999,
+    )
+    fake_request = Request({"type": "http", "method": "PATCH", "path": "/", "headers": []})
+
+    with pytest.raises(HTTPException) as exc_demote:
+        update_user_role(
+            user_id=target_id,
+            payload=UpdateUserRoleRequest(role="analyst"),
+            request=fake_request,
+            admin=actor,
+            db=fake_db,
+        )
+    assert exc_demote.value.status_code == 409
+
+    fake_db.execute.side_effect = [first_result, second_result]
+    with pytest.raises(HTTPException) as exc_deactivate:
+        update_user_role(
+            user_id=target_id,
+            payload=UpdateUserRoleRequest(role="admin", is_active=False),
+            request=fake_request,
+            admin=actor,
+            db=fake_db,
+        )
+    assert exc_deactivate.value.status_code == 409
 
 
 def test_dashboard_and_shipment_analytics(auth_tokens: dict[str, str]) -> None:

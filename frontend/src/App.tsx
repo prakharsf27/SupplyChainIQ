@@ -39,6 +39,9 @@ const PipelinePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+const AdminUsersPage = lazy(() =>
+  import('./pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })),
+);
 
 function RouteFallback() {
   return (
@@ -150,6 +153,14 @@ export function App() {
               element={
                 <ProtectedPage>
                   <SettingsPage />
+                </ProtectedPage>
+              }
+            />
+            <Route
+              path="/settings/users"
+              element={
+                <ProtectedPage roles={['admin']}>
+                  <AdminUsersPage />
                 </ProtectedPage>
               }
             />

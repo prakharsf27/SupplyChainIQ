@@ -195,18 +195,55 @@ def update_user_role(
     admin: AuthenticatedUser = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ) -> UserResponse:
-    user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
-    if user is None:
+    row = db.execute(
+        select(User, Role.name).join(Role, User.role_id == Role.id).where(User.id == user_id)
+    ).first()
+    if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    user, current_role_name = row
+    current_role = normalize_role(current_role_name)
+    new_active = user.is_active if payload.is_active is None else payload.is_active
+
+    # Prevent any user (including admins) from changing their own role or deactivating themselves.
+    if user.id == admin.id:
+        if payload.role != current_role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Users cannot change their own role",
+            )
+        if not new_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Users cannot deactivate their own account",
+            )
+
+    # Prevent demoting or deactivating the last active admin account.
+    if current_role == "admin" and user.is_active and (payload.role != "admin" or not new_active):
+        active_rows = db.execute(
+            select(User.id, Role.name)
+            .join(Role, User.role_id == Role.id)
+            .where(User.is_active.is_(True))
+            .with_for_update(of=User)
+        ).all()
+        active_admin_count = sum(
+            1 for _, rname in active_rows if normalize_role(rname) == "admin"
+        )
+        if active_admin_count <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Cannot demote or deactivate the last active admin",
+            )
 
     target_role = db.execute(select(Role).where(Role.name == payload.role)).scalar_one_or_none()
     if target_role is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=f"Role '{payload.role}' not found"
         )
+
+    previous_active = user.is_active
     user.role_id = target_role.id
-    if payload.is_active is not None:
-        user.is_active = payload.is_active
+    user.is_active = new_active
     db.commit()
     db.refresh(user)
     write_audit_log(
@@ -215,6 +252,11 @@ def update_user_role(
         resource=f"user:{user.id}",
         user_id=admin.id,
         request_id=getattr(request.state, "request_id", None),
-        details={"new_role": payload.role, "is_active": user.is_active},
+        details={
+            "previous_role": current_role,
+            "new_role": payload.role,
+            "previous_is_active": previous_active,
+            "is_active": user.is_active,
+        },
     )
     return _user_to_response(user, target_role.name)

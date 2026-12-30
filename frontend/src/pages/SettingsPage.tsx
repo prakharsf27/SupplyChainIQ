@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Server, Shield, UserCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Server, Shield, UserCheck, Users } from 'lucide-react';
 import {
   ChartCard,
   ErrorBanner,
@@ -9,8 +10,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL, extractApiError } from '../services/apiClient';
 import { fetchBackendHealth } from '../services/healthApi';
-import { authApi } from '../services/supplyChainApi';
-import type { User, UserRole } from '../types/api';
 import type { HealthResponse } from '../types/health';
 import { formatDateTime } from '../utils/formatters';
 
@@ -19,7 +18,6 @@ export function SettingsPage() {
   const isAdmin = hasRole('admin');
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,29 +27,16 @@ export function SettingsPage() {
     try {
       const h = await fetchBackendHealth();
       setHealth(h.data);
-      if (isAdmin) {
-        const list = await authApi.listUsers();
-        setUsers(list);
-      }
     } catch (err) {
       setError(extractApiError(err, 'Failed to load settings.'));
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, []);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  async function handleRoleChange(userId: string, role: UserRole) {
-    try {
-      const updated = await authApi.updateUser(userId, { role });
-      setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
-    } catch (err) {
-      setError(extractApiError(err, 'Failed to update user role.'));
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -131,47 +116,27 @@ export function SettingsPage() {
 
       {isAdmin && (
         <ChartCard
-          title="Admin User Management"
-          subtitle="Manage RBAC roles across registered accounts (backend-enforced)"
+          title="Users & Role Management"
+          subtitle="Admin-only workspace for reviewing accounts and updating RBAC roles"
+          headerTone="olive"
+          action={
+            <Link
+              to="/settings/users"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-[#c59f2d]"
+            >
+              Manage Users <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          }
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
-                <tr>
-                  <th className="px-3 py-2">Name</th>
-                  <th className="px-3 py-2">Email</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2">Role</th>
-                  <th className="px-3 py-2">Created</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-3 py-2 font-medium text-slate-900">{u.full_name}</td>
-                    <td className="px-3 py-2 font-mono text-slate-600">{u.email}</td>
-                    <td className="px-3 py-2">
-                      <StatusBadge
-                        label={u.is_active ? 'Active' : 'Inactive'}
-                        tone={u.is_active ? 'success' : 'danger'}
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <select
-                        value={u.role}
-                        onChange={(e) => void handleRoleChange(u.id, e.target.value as UserRole)}
-                        className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
-                      >
-                        <option value="viewer">viewer</option>
-                        <option value="analyst">analyst</option>
-                        <option value="admin">admin</option>
-                      </select>
-                    </td>
-                    <td className="px-3 py-2 text-slate-500">{formatDateTime(u.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex items-start gap-3 text-xs text-slate-600">
+            <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#37441E]" />
+            <p>
+              View registered users, verify account status, and update roles between{' '}
+              <strong className="text-slate-800">viewer</strong>,{' '}
+              <strong className="text-slate-800">analyst</strong>, and{' '}
+              <strong className="text-slate-800">admin</strong> with confirmation prompts and
+              backend-enforced safeguards.
+            </p>
           </div>
         </ChartCard>
       )}

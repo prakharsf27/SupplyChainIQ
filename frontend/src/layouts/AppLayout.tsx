@@ -51,6 +51,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/reports': 'Reports & Exports',
   '/pipeline': 'Data Pipeline & Model Monitoring',
   '/settings': 'Settings & Access Control',
+  '/settings/users': 'User Management',
 };
 
 const ROLE_BADGE_STYLE: Record<UserRole, string> = {
