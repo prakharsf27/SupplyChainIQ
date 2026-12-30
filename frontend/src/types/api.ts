@@ -215,6 +215,109 @@ export interface ForecastRunSummary {
   created_at: string;
 }
 
+export interface BacktestHorizonOption {
+  value: HorizonLabel;
+  label: string;
+  weeks: number;
+}
+
+export interface BacktestCutoffOption {
+  cutoff_date: string;
+  train_weeks: number;
+  max_eval_weeks: number;
+  supported_horizons: HorizonLabel[];
+  eval_end_date: string;
+}
+
+export interface BacktestMetrics {
+  n_observations: number;
+  n_zero_actuals: number;
+  total_actual: number;
+  total_predicted: number;
+  mae: number | null;
+  rmse: number | null;
+  wape: number | null;
+  mape: number | null;
+  mape_n_nonzero: number;
+  mape_excluded_zeros: number;
+  bias: number | null;
+  normalized_score: number | null;
+  coverage_80: number | null;
+  baseline_wape: number | null;
+  wape_improvement_vs_baseline: number | null;
+}
+
+export interface BacktestPoint {
+  week_start_date: string;
+  segment: 'train' | 'eval';
+  horizon_step: number | null;
+  actual: number;
+  predicted: number | null;
+  baseline_predicted: number | null;
+  lower_80: number | null;
+  upper_80: number | null;
+  error: number | null;
+  abs_error: number | null;
+  in_interval_80: boolean | null;
+}
+
+export interface BacktestDatasetSpan {
+  first_complete_week: string;
+  last_complete_week: string;
+  excluded_incomplete_weeks: string[];
+  excluded_incomplete_rows: number;
+  categories: number;
+  complete_weeks: number;
+  zero_demand_handling: string;
+}
+
+export interface BacktestChampionReference {
+  champion_model: string;
+  overall_backtest_4w: {
+    mae: number;
+    rmse: number;
+    wape: number;
+    bias: number;
+    n_observations: number;
+  } | null;
+  naive_backtest_4w: {
+    mae: number;
+    rmse: number;
+    wape: number;
+    bias: number;
+    n_observations: number;
+  } | null;
+}
+
+export interface BacktestOptionsResponse {
+  categories: string[];
+  horizons: BacktestHorizonOption[];
+  cutoffs: BacktestCutoffOption[];
+  dataset_span: BacktestDatasetSpan;
+  pooled_backtest_metrics: BacktestMetrics | null;
+  champion_reference: BacktestChampionReference | null;
+  seasonality_note: string;
+  model_name: string;
+  baseline_name: string;
+}
+
+export interface BacktestEvaluationResponse {
+  cutoff_date: string;
+  horizon_label: HorizonLabel;
+  horizon_weeks: number;
+  eval_weeks: number;
+  category: string | null;
+  metric_scope: string;
+  model_name: string;
+  baseline_name: string;
+  dataset_span: BacktestDatasetSpan;
+  metrics: BacktestMetrics;
+  aggregate_weekly_metrics: BacktestMetrics | null;
+  overall_model_metrics: BacktestChampionReference | null;
+  series: BacktestPoint[];
+  seasonality_note: string;
+}
+
 export interface DeliveryPredictionInput {
   order_id?: string | null;
   purchase_month: number;

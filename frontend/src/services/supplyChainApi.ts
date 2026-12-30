@@ -1,5 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
+  BacktestEvaluationResponse,
+  BacktestOptionsResponse,
   CategoryPerformanceItem,
   CopilotChatResponse,
   CopilotConversationSummary,
@@ -107,6 +109,17 @@ export const forecastsApi = {
     apiClient.get<ForecastRunSummary[]>('/forecasts/history', { params: { limit } }).then((r) => r.data),
   historyRows: (runId: string) =>
     apiClient.get<ForecastRow[]>(`/forecasts/history/${runId}`).then((r) => r.data),
+  backtestOptions: () =>
+    apiClient.get<BacktestOptionsResponse>('/forecasts/backtest/options').then((r) => r.data),
+  backtest: (params: {
+    cutoff_date: string;
+    horizon: HorizonLabel;
+    category?: string;
+    eval_weeks?: number;
+  }) =>
+    apiClient
+      .get<BacktestEvaluationResponse>('/forecasts/backtest', { params })
+      .then((r) => r.data),
 };
 
 // Delivery Delay Prediction

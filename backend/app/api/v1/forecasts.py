@@ -11,11 +11,14 @@ from app.core.deps import AuthenticatedUser, require_roles
 from app.db.session import get_db
 from app.models import DemandForecast, ForecastRun, ModelRegistry
 from app.schemas.ml import (
+    BacktestEvaluationResponse,
+    BacktestOptionsResponse,
     ForecastGenerateRequest,
     ForecastRow,
     ForecastRunResponse,
     ForecastRunSummary,
 )
+from app.services.backtest_service import get_demand_backtest_service
 from app.services.ml_service import get_demand_forecaster
 
 router = APIRouter(prefix="/forecasts", tags=["Demand Forecasting"])
@@ -200,3 +203,48 @@ def generate_forecasts(
         category_totals=cat_totals_list,
         weekly_series=weekly_series,
     )
+
+
+@router.get(
+    "/backtest/options",
+    response_model=BacktestOptionsResponse,
+    dependencies=[Depends(require_roles("admin", "analyst", "viewer"))],
+)
+def get_backtest_options() -> BacktestOptionsResponse:
+    try:
+        return BacktestOptionsResponse(**get_demand_backtest_service().get_options())
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+
+
+@router.get(
+    "/backtest",
+    response_model=BacktestEvaluationResponse,
+    dependencies=[Depends(require_roles("admin", "analyst", "viewer"))],
+)
+def get_backtest_evaluation(
+    cutoff_date: str = Query(..., description="Complete historical cutoff week (YYYY-MM-DD)"),
+    horizon: str = Query(default="30d", description="Forecast horizon: 7d, 30d, or 90d"),
+    category: str | None = Query(default=None, description="Optional product category filter"),
+    eval_weeks: int | None = Query(
+        default=None, ge=1, le=13, description="Optional evaluation window inside horizon"
+    ),
+) -> BacktestEvaluationResponse:
+    try:
+        data = get_demand_backtest_service().evaluate(
+            cutoff_date=cutoff_date,
+            horizon=horizon,
+            category=category,
+            eval_weeks=eval_weeks,
+        )
+        return BacktestEvaluationResponse(**data)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc

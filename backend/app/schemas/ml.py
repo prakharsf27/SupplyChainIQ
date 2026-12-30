@@ -39,7 +39,8 @@ class ForecastRunResponse(BaseModel):
     category_totals: list[dict[str, Any]]
     weekly_series: list[ForecastRow]
     note: str = (
-        "Forecasts are weekly category totals mapped to 7d=1w, 30d=4w, 90d=13w — not daily predictions."
+        "Forecasts are weekly category totals mapped to 7d=1w, 30d=4w, 90d=13w "
+        "— not daily predictions."
     )
 
 
@@ -50,6 +51,81 @@ class ForecastRunSummary(BaseModel):
     category_filter: str | None
     total_predicted_units: float
     created_at: datetime
+
+
+class BacktestHorizonOption(BaseModel):
+    value: Literal["7d", "30d", "90d"]
+    label: str
+    weeks: int
+
+
+class BacktestCutoffOption(BaseModel):
+    cutoff_date: str
+    train_weeks: int
+    max_eval_weeks: int
+    supported_horizons: list[str]
+    eval_end_date: str
+
+
+class BacktestMetrics(BaseModel):
+    n_observations: int
+    n_zero_actuals: int
+    total_actual: float
+    total_predicted: float
+    mae: float | None = None
+    rmse: float | None = None
+    wape: float | None = None
+    mape: float | None = None
+    mape_n_nonzero: int = 0
+    mape_excluded_zeros: int = 0
+    bias: float | None = None
+    normalized_score: float | None = None
+    coverage_80: float | None = None
+    baseline_wape: float | None = None
+    wape_improvement_vs_baseline: float | None = None
+
+
+class BacktestPoint(BaseModel):
+    week_start_date: str
+    segment: Literal["train", "eval"]
+    horizon_step: int | None = None
+    actual: float
+    predicted: float | None = None
+    baseline_predicted: float | None = None
+    lower_80: float | None = None
+    upper_80: float | None = None
+    error: float | None = None
+    abs_error: float | None = None
+    in_interval_80: bool | None = None
+
+
+class BacktestOptionsResponse(BaseModel):
+    categories: list[str]
+    horizons: list[BacktestHorizonOption]
+    cutoffs: list[BacktestCutoffOption]
+    dataset_span: dict
+    pooled_backtest_metrics: BacktestMetrics | None = None
+    champion_reference: dict | None = None
+    seasonality_note: str
+    model_name: str
+    baseline_name: str
+
+
+class BacktestEvaluationResponse(BaseModel):
+    cutoff_date: str
+    horizon_label: str
+    horizon_weeks: int
+    eval_weeks: int
+    category: str | None = None
+    metric_scope: str
+    model_name: str
+    baseline_name: str
+    dataset_span: dict
+    metrics: BacktestMetrics
+    aggregate_weekly_metrics: BacktestMetrics | None = None
+    overall_model_metrics: dict | None = None
+    series: list[BacktestPoint]
+    seasonality_note: str
 
 
 class DeliveryPredictionInput(BaseModel):
