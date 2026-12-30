@@ -151,7 +151,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="border-t border-[#2B3517] px-5 py-4 text-xs text-[#e4ecd3]">
+          {/* <div className="border-t border-[#2B3517] px-5 py-4 text-xs text-[#e4ecd3]">
             <div className="flex items-center gap-2 text-white">
               <Activity className="h-3.5 w-3.5 text-lime-200" />
               <span className="font-medium">Phase 5 — Live Platform</span>
@@ -159,7 +159,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <p className="mt-1 leading-relaxed text-[#e4ecd3]">
               Connected to PostgreSQL ETL warehouse &amp; XGBoost v1 inference APIs.
             </p>
-          </div>
+          </div> */}
         </div>
       </aside>
 
