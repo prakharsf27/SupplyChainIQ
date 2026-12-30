@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   BarChart3,
   Bot,
   Boxes,
