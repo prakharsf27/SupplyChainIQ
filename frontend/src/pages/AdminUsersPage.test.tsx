@@ -50,6 +50,7 @@ describe('AdminUsersPage', () => {
     mockUseAuth.mockReturnValue({
       user: MOCK_USERS[0],
       hasRole: (r: string) => r === 'admin',
+      refreshUser: vi.fn().mockResolvedValue(MOCK_USERS[0]),
     });
   });
 

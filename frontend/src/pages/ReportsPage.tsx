@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
+import { Calendar, Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import {
   ChartCard,
   EmptyState,
@@ -9,7 +9,7 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { extractApiError } from '../services/apiClient';
-import { reportsApi } from '../services/supplyChainApi';
+import { dashboardApi, reportsApi } from '../services/supplyChainApi';
 import type { ReportHistoryItem, ReportType } from '../types/api';
 import { formatDateTime, triggerBlobDownload } from '../utils/formatters';
 
@@ -29,6 +29,7 @@ export function ReportsPage() {
   const [format, setFormat] = useState<'csv' | 'pdf'>('csv');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [datasetRange, setDatasetRange] = useState<{ min: string; max: string } | null>(null);
   const [category, setCategory] = useState('');
   const [limit, setLimit] = useState(200);
 
@@ -41,8 +42,15 @@ export function ReportsPage() {
   const loadHistory = useCallback(async () => {
     setLoading(true);
     try {
-      const h = await reportsApi.history();
+      const [h, summary] = await Promise.all([reportsApi.history(), dashboardApi.summary()]);
       setHistory(h);
+      const minIso = summary.date_range.min_purchase_ts?.slice(0, 10) || '';
+      const maxIso = summary.date_range.max_purchase_ts?.slice(0, 10) || '';
+      if (minIso && maxIso) {
+        setDatasetRange({ min: minIso, max: maxIso });
+        setStartDate((prev) => prev || minIso);
+        setEndDate((prev) => prev || maxIso);
+      }
     } catch (err) {
       setError(extractApiError(err, 'Failed to load report history.'));
     } finally {
@@ -79,6 +87,30 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-6">
+      {datasetRange && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              <strong>Historical Olist dataset range:</strong>{' '}
+              <code className="rounded bg-amber-100 px-1">{datasetRange.min}</code> to{' '}
+              <code className="rounded bg-amber-100 px-1">{datasetRange.max}</code>. Date filters
+              default to available historical data rather than today&apos;s date.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setStartDate(datasetRange.min);
+              setEndDate(datasetRange.max);
+            }}
+            className="rounded-md border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100"
+          >
+            Reset to full range
+          </button>
+        </div>
+      )}
+
       {error && <ErrorBanner message={error} />}
       {notice && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
@@ -142,6 +174,8 @@ export function ReportsPage() {
             <span className="block text-[11px] font-medium uppercase text-slate-500">Start Date</span>
             <input
               type="date"
+              min={datasetRange?.min}
+              max={datasetRange?.max}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="mt-1 rounded-lg border border-slate-300 px-2.5 py-1.5"
@@ -151,6 +185,8 @@ export function ReportsPage() {
             <span className="block text-[11px] font-medium uppercase text-slate-500">End Date</span>
             <input
               type="date"
+              min={datasetRange?.min}
+              max={datasetRange?.max}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className="mt-1 rounded-lg border border-slate-300 px-2.5 py-1.5"

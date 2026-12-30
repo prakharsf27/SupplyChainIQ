@@ -207,41 +207,66 @@ export function ShipmentsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {tableData.items.map((s) => (
-                    <tr
-                      key={s.order_id}
-                      onClick={() => void openDetail(s.order_id)}
-                      className="cursor-pointer hover:bg-slate-50"
-                    >
-                      <td className="px-3 py-2 font-mono text-sky-700">{s.order_id.slice(0, 12)}…</td>
-                      <td className="px-3 py-2 text-slate-700">
-                        {s.primary_seller_state || '—'} → {s.customer_state}
-                      </td>
-                      <td className="px-3 py-2 text-slate-600">{s.primary_category_en}</td>
-                      <td className="px-3 py-2">
-                        <StatusBadge
-                          label={s.order_status}
-                          tone={s.order_status === 'delivered' ? 'success' : s.order_status === 'canceled' ? 'danger' : 'info'}
-                        />
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono">{s.delivery_days ?? '—'}</td>
-                      <td className="px-3 py-2 text-right font-mono">
-                        {s.delay_days !== null ? `${s.delay_days > 0 ? '+' : ''}${s.delay_days}d` : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono">
-                        {formatCurrencyBRL(s.total_order_value)}
-                      </td>
-                      <td className="px-3 py-2">
-                        {s.is_delayed === true ? (
-                          <StatusBadge label="Delayed" tone="danger" />
-                        ) : s.is_delayed === false ? (
-                          <StatusBadge label="On time" tone="success" />
-                        ) : (
-                          <StatusBadge label="Pending" tone="neutral" />
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {tableData.items.map((s) => {
+                    const isCanceled = s.order_status === 'canceled' || s.order_status === 'unavailable';
+                    const categoryDisplay =
+                      !s.primary_category_en || s.primary_category_en.toLowerCase() === 'unknown'
+                        ? 'N/A'
+                        : s.primary_category_en;
+                    const valueDisplay =
+                      isCanceled && Number(s.total_order_value) === 0
+                        ? 'N/A'
+                        : formatCurrencyBRL(s.total_order_value);
+                    return (
+                      <tr
+                        key={s.order_id}
+                        onClick={() => void openDetail(s.order_id)}
+                        className="cursor-pointer hover:bg-slate-50"
+                      >
+                        <td className="px-3 py-2 font-mono text-sky-700">{s.order_id.slice(0, 12)}…</td>
+                        <td className="px-3 py-2 text-slate-700">
+                          {s.primary_seller_state || 'N/A'} → {s.customer_state || 'N/A'}
+                        </td>
+                        <td className={`px-3 py-2 ${categoryDisplay === 'N/A' ? 'italic text-slate-400' : 'text-slate-600'}`}>
+                          {categoryDisplay}
+                        </td>
+                        <td className="px-3 py-2">
+                          <StatusBadge
+                            label={s.order_status}
+                            tone={
+                              s.order_status === 'delivered'
+                                ? 'success'
+                                : isCanceled
+                                  ? 'danger'
+                                  : 'info'
+                            }
+                          />
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono text-slate-600">
+                          {s.delivery_days !== null && s.delivery_days !== undefined ? s.delivery_days : 'N/A'}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono text-slate-600">
+                          {s.delay_days !== null && s.delay_days !== undefined
+                            ? `${s.delay_days > 0 ? '+' : ''}${s.delay_days}d`
+                            : 'N/A'}
+                        </td>
+                        <td className={`px-3 py-2 text-right font-mono ${valueDisplay === 'N/A' ? 'italic text-slate-400' : ''}`}>
+                          {valueDisplay}
+                        </td>
+                        <td className="px-3 py-2">
+                          {isCanceled ? (
+                            <StatusBadge label="Not delivered" tone="neutral" />
+                          ) : s.is_delayed === true ? (
+                            <StatusBadge label="Delayed" tone="danger" />
+                          ) : s.is_delayed === false ? (
+                            <StatusBadge label="On time" tone="success" />
+                          ) : (
+                            <StatusBadge label="In transit" tone="neutral" />
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -258,50 +283,74 @@ export function ShipmentsPage() {
       <Modal open={Boolean(detail)} title={`Shipment ${detail?.order_id || ''}`} onClose={() => setDetail(null)}>
         {detail && (
           <div className="space-y-4 text-xs">
+            {(detail.order_status === 'canceled' || detail.order_status === 'unavailable') && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-rose-900">
+                This order has status <strong>{detail.order_status}</strong>. Missing delivery
+                timestamps, durations, and values are displayed as <strong>N/A</strong> rather than
+                estimated.
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-lg bg-slate-50 p-3">
                 <p className="text-slate-500">Purchased</p>
-                <p className="mt-0.5 font-medium">{formatDateTime(detail.purchase_ts)}</p>
+                <p className="mt-0.5 font-medium">
+                  {detail.purchase_ts ? formatDateTime(detail.purchase_ts) : 'N/A'}
+                </p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3">
                 <p className="text-slate-500">Delivered</p>
-                <p className="mt-0.5 font-medium">{formatDateTime(detail.delivered_customer_ts)}</p>
+                <p className="mt-0.5 font-medium">
+                  {detail.delivered_customer_ts ? formatDateTime(detail.delivered_customer_ts) : 'N/A'}
+                </p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3">
                 <p className="text-slate-500">Estimated</p>
-                <p className="mt-0.5 font-medium">{formatDateTime(detail.estimated_delivery_ts)}</p>
+                <p className="mt-0.5 font-medium">
+                  {detail.estimated_delivery_ts ? formatDateTime(detail.estimated_delivery_ts) : 'N/A'}
+                </p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3">
                 <p className="text-slate-500">Review Score</p>
-                <p className="mt-0.5 font-medium">{detail.avg_review_score ?? '—'} / 5</p>
+                <p className="mt-0.5 font-medium">
+                  {detail.avg_review_score !== null && detail.avg_review_score !== undefined
+                    ? `${detail.avg_review_score} / 5`
+                    : 'N/A'}
+                </p>
               </div>
             </div>
             <div>
               <h4 className="mb-2 font-semibold text-[#37441E]">Order Items ({detail.items.length})</h4>
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 text-[10px] uppercase text-slate-500">
-                    <tr>
-                      <th className="px-3 py-1.5">#</th>
-                      <th className="px-3 py-1.5">Product</th>
-                      <th className="px-3 py-1.5">Seller</th>
-                      <th className="px-3 py-1.5 text-right">Price</th>
-                      <th className="px-3 py-1.5 text-right">Freight</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {detail.items.map((it) => (
-                      <tr key={it.order_item_id}>
-                        <td className="px-3 py-1.5">{it.order_item_id}</td>
-                        <td className="px-3 py-1.5 font-mono">{it.product_id.slice(0, 12)}…</td>
-                        <td className="px-3 py-1.5 font-mono">{it.seller_id.slice(0, 12)}…</td>
-                        <td className="px-3 py-1.5 text-right font-mono">{formatCurrencyBRL(it.price)}</td>
-                        <td className="px-3 py-1.5 text-right font-mono">{formatCurrencyBRL(it.freight_value)}</td>
+              {detail.items.length === 0 ? (
+                <EmptyState
+                  title="No order items recorded"
+                  description="No line-item records exist for this order in the historical Olist dataset."
+                />
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-slate-200">
+                  <table className="w-full text-left">
+                    <thead className="bg-slate-50 text-[10px] uppercase text-slate-500">
+                      <tr>
+                        <th className="px-3 py-1.5">#</th>
+                        <th className="px-3 py-1.5">Product</th>
+                        <th className="px-3 py-1.5">Seller</th>
+                        <th className="px-3 py-1.5 text-right">Price</th>
+                        <th className="px-3 py-1.5 text-right">Freight</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {detail.items.map((it) => (
+                        <tr key={it.order_item_id}>
+                          <td className="px-3 py-1.5">{it.order_item_id}</td>
+                          <td className="px-3 py-1.5 font-mono">{it.product_id.slice(0, 12)}…</td>
+                          <td className="px-3 py-1.5 font-mono">{it.seller_id.slice(0, 12)}…</td>
+                          <td className="px-3 py-1.5 text-right font-mono">{formatCurrencyBRL(it.price)}</td>
+                          <td className="px-3 py-1.5 text-right font-mono">{formatCurrencyBRL(it.freight_value)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}

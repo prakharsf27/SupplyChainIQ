@@ -6,6 +6,9 @@ export interface DatabaseHealth {
 
 export interface ServiceCapabilities {
   bedrock_configured: boolean;
+  gemini_configured?: boolean;
+  ai_provider?: 'gemini' | 'bedrock' | 'unavailable';
+  ai_model?: string | null;
   phase: string;
 }
 

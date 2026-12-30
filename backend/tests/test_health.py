@@ -39,7 +39,10 @@ def test_health_when_database_connected() -> None:
         "latency_ms": 1.25,
         "error": None,
     }
-    assert payload["capabilities"]["phase"] == "Phase 1 — Foundation"
+    assert payload["capabilities"]["phase"] == "Phase 8 — Production"
+    assert payload["capabilities"]["ai_provider"] in {"gemini", "bedrock", "unavailable"}
+    assert "gemini_configured" in payload["capabilities"]
+    assert "api_key" not in str(payload).lower()
     assert "uptime_seconds" in payload
 
 

@@ -49,30 +49,57 @@ export function ForecastsPage() {
   const [history, setHistory] = useState<ForecastRunSummary[]>([]);
   const [actualWeekly, setActualWeekly] = useState<DemandTrendPoint[]>([]);
   const [forecast, setForecast] = useState<ForecastRunResponse | null>(null);
+  const [selectedRunSummary, setSelectedRunSummary] = useState<ForecastRunSummary | null>(null);
   const [selectedRunRows, setSelectedRunRows] = useState<ForecastRow[] | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const [loadingRun, setLoadingRun] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const fetchActualsForFilter = useCallback(async (categoryFilter?: string | null) => {
+    const trimmed = categoryFilter?.trim() || '';
+    const singleCategory = trimmed && !trimmed.includes(',') ? trimmed : undefined;
+    const trends = await dashboardApi.trends({
+      category: singleCategory,
+      granularity: 'week',
+    });
+    return trends.slice(-16);
+  }, []);
 
   const loadMetadata = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [cats, hist, trends] = await Promise.all([
+      const [cats, hist] = await Promise.all([
         forecastsApi.categories(),
         forecastsApi.history(15),
-        dashboardApi.trends({ granularity: 'week' }),
       ]);
       setCategories(cats);
       setHistory(hist);
-      setActualWeekly(trends.slice(-16));
+
+      if (hist.length > 0) {
+        // Automatically load the most recent saved forecast so viewers see predictions
+        // and uncertainty intervals immediately without needing generate permission.
+        const latest = hist[0];
+        const [rows, trends] = await Promise.all([
+          forecastsApi.historyRows(latest.id),
+          fetchActualsForFilter(latest.category_filter),
+        ]);
+        setSelectedRunSummary(latest);
+        setSelectedRunRows(rows);
+        setActualWeekly(trends);
+        setForecast(null);
+      } else {
+        const trends = await fetchActualsForFilter();
+        setActualWeekly(trends);
+      }
     } catch (err) {
       setError(extractApiError(err, 'Failed to load forecasting metadata.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchActualsForFilter]);
 
   useEffect(() => {
     void loadMetadata();
@@ -82,6 +109,7 @@ export function ForecastsPage() {
     setGenerating(true);
     setError(null);
     setSelectedRunRows(null);
+    setSelectedRunSummary(null);
     try {
       const res = await forecastsApi.generate({
         horizon,
@@ -89,18 +117,12 @@ export function ForecastsPage() {
         persist: true,
       });
       setForecast(res);
-      const updatedHist = await forecastsApi.history(15);
+      const [updatedHist, trends] = await Promise.all([
+        forecastsApi.history(15),
+        fetchActualsForFilter(selectedCategory || null),
+      ]);
       setHistory(updatedHist);
-      if (selectedCategory) {
-        const catTrends = await dashboardApi.trends({
-          category: selectedCategory,
-          granularity: 'week',
-        });
-        setActualWeekly(catTrends.slice(-16));
-      } else {
-        const allTrends = await dashboardApi.trends({ granularity: 'week' });
-        setActualWeekly(allTrends.slice(-16));
-      }
+      setActualWeekly(trends);
     } catch (err) {
       setError(extractApiError(err, 'Failed to generate demand forecast.'));
     } finally {
@@ -108,21 +130,89 @@ export function ForecastsPage() {
     }
   }
 
-  async function handleLoadRun(runId: string) {
+  async function handleLoadRun(run: ForecastRunSummary) {
+    setLoadingRun(true);
     setError(null);
     try {
-      const rows = await forecastsApi.historyRows(runId);
+      const [rows, trends] = await Promise.all([
+        forecastsApi.historyRows(run.id),
+        fetchActualsForFilter(run.category_filter),
+      ]);
+      setForecast(null);
+      setSelectedRunSummary(run);
       setSelectedRunRows(rows);
+      setActualWeekly(trends);
     } catch (err) {
       setError(extractApiError(err, 'Failed to load forecast run details.'));
+    } finally {
+      setLoadingRun(false);
     }
   }
 
+  const activeRows = useMemo(
+    () => selectedRunRows ?? forecast?.weekly_series ?? [],
+    [selectedRunRows, forecast],
+  );
+
+  const activeSummary = useMemo(() => {
+    if (forecast) {
+      return {
+        horizonLabel: forecast.horizon_label,
+        horizonWeeks: forecast.horizon_weeks,
+        categoryLabel: selectedCategory || 'All 74 Categories',
+        totalPredicted: forecast.total_predicted_units,
+        totalLower80: forecast.total_lower_80,
+        totalUpper80: forecast.total_upper_80,
+        modelVersion: forecast.model_version,
+        source: 'Newly Generated' as const,
+        categoryTotals: forecast.category_totals,
+      };
+    }
+    if (selectedRunSummary && selectedRunRows && selectedRunRows.length > 0) {
+      let totalPredicted = 0;
+      let totalLower80 = 0;
+      let totalUpper80 = 0;
+      const byCat = new Map<string, number>();
+      for (const r of selectedRunRows) {
+        totalPredicted += r.predicted_qty;
+        totalLower80 += r.lower_80;
+        totalUpper80 += r.upper_80;
+        byCat.set(r.category_name_en, (byCat.get(r.category_name_en) || 0) + r.predicted_qty);
+      }
+      const categoryTotals = Array.from(byCat.entries())
+        .map(([category_name_en, predicted_qty]) => ({
+          category_name_en,
+          predicted_qty: Math.round(predicted_qty * 100) / 100,
+          lower_80: 0,
+          upper_80: 0,
+        }))
+        .sort((a, b) => b.predicted_qty - a.predicted_qty);
+      return {
+        horizonLabel: selectedRunSummary.horizon_label,
+        horizonWeeks: selectedRunSummary.horizon_weeks,
+        categoryLabel: selectedRunSummary.category_filter || 'All 74 Categories',
+        totalPredicted: Math.round(totalPredicted * 100) / 100,
+        totalLower80: Math.round(totalLower80 * 100) / 100,
+        totalUpper80: Math.round(totalUpper80 * 100) / 100,
+        modelVersion: '1',
+        source: 'Saved Forecast Run' as const,
+        categoryTotals,
+      };
+    }
+    return null;
+  }, [forecast, selectedCategory, selectedRunRows, selectedRunSummary]);
+
   const combinedChartData = useMemo(() => {
-    const activeRows = selectedRunRows ?? forecast?.weekly_series ?? [];
     const map = new Map<
       string,
-      { week: string; actual?: number; predicted?: number; lower80?: number; upper80?: number }
+      {
+        week: string;
+        actual?: number;
+        predicted?: number;
+        lower80?: number;
+        upper80?: number;
+        range80?: [number, number];
+      }
     >();
     for (const a of actualWeekly) {
       map.set(a.period, { week: a.period, actual: a.item_quantity });
@@ -137,15 +227,19 @@ export function ForecastsPage() {
     }
     for (const [wk, v] of aggPred.entries()) {
       const existing = map.get(wk) || { week: wk };
+      const predicted = Math.round(v.pred * 10) / 10;
+      const lower80 = Math.max(0, Math.round(v.l80 * 10) / 10);
+      const upper80 = Math.max(lower80, Math.round(v.u80 * 10) / 10);
       map.set(wk, {
         ...existing,
-        predicted: Math.round(v.pred * 10) / 10,
-        lower80: Math.round(v.l80 * 10) / 10,
-        upper80: Math.round(v.u80 * 10) / 10,
+        predicted,
+        lower80,
+        upper80,
+        range80: [lower80, upper80],
       });
     }
     return Array.from(map.values()).sort((a, b) => a.week.localeCompare(b.week));
-  }, [actualWeekly, selectedRunRows, forecast]);
+  }, [actualWeekly, activeRows]);
 
   return (
     <div className="space-y-6">
@@ -219,32 +313,32 @@ export function ForecastsPage() {
         <LoadingSkeleton rows={5} />
       ) : (
         <>
-          {forecast && (
+          {activeSummary && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <KpiCard
                 label="Predicted Total Units"
-                value={formatNumber(forecast.total_predicted_units, 1)}
-                subtext={`${forecast.horizon_label} (${forecast.horizon_weeks} week${forecast.horizon_weeks > 1 ? 's' : ''})`}
+                value={formatNumber(activeSummary.totalPredicted, 1)}
+                subtext={`${activeSummary.horizonLabel} (${activeSummary.horizonWeeks} week${activeSummary.horizonWeeks > 1 ? 's' : ''}) · ${activeSummary.categoryLabel}`}
                 icon={<TrendingUp className="h-4 w-4" />}
                 tone="info"
                 headerTone="olive"
               />
               <KpiCard
                 label="80% Lower Bound"
-                value={formatNumber(forecast.total_lower_80, 1)}
+                value={formatNumber(activeSummary.totalLower80, 1)}
                 subtext="Empirical residual q10"
                 headerTone="gold"
               />
               <KpiCard
                 label="80% Upper Bound"
-                value={formatNumber(forecast.total_upper_80, 1)}
+                value={formatNumber(activeSummary.totalUpper80, 1)}
                 subtext="Empirical residual q90"
                 headerTone="olive"
               />
               <KpiCard
                 label="Champion Model"
-                value={`XGBoost v${forecast.model_version}`}
-                subtext="29.94% backtest WAPE"
+                value={`XGBoost v${activeSummary.modelVersion}`}
+                subtext={`29.94% backtest WAPE · ${activeSummary.source}`}
                 tone="success"
                 headerTone="gold"
               />
@@ -253,46 +347,79 @@ export function ForecastsPage() {
 
           <ChartCard
             title="Historical vs. Predicted Weekly Demand"
-            subtitle="Last 16 observed weeks paired with forecasted weekly quantities and 80% uncertainty range"
+            subtitle={
+              activeSummary
+                ? `Last 16 observed weeks vs. ${activeSummary.source.toLowerCase()} (${activeSummary.categoryLabel}, ${activeSummary.horizonWeeks}w horizon) with 80% uncertainty interval`
+                : 'Last 16 observed weeks paired with forecasted weekly quantities and 80% uncertainty range'
+            }
+            action={
+              activeSummary ? (
+                <StatusBadge
+                  label={`${activeSummary.source}: ${activeSummary.categoryLabel}`}
+                  tone={activeSummary.source === 'Newly Generated' ? 'success' : 'info'}
+                />
+              ) : undefined
+            }
           >
-            {combinedChartData.length === 0 ? (
+            {loadingRun ? (
+              <LoadingSkeleton rows={5} />
+            ) : combinedChartData.length === 0 ? (
               <EmptyState
-                title="No forecast generated yet"
-                description="Select a horizon and click Generate Forecast to inspect weekly projections."
+                title="No forecast data available"
+                description="No historical weekly observations or saved forecasts were found."
               />
             ) : (
               <div className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={combinedChartData}>
+                  <ComposedChart data={combinedChartData} margin={{ bottom: 18, left: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="week" tick={{ fontSize: 10 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Legend />
+                    <XAxis
+                      dataKey="week"
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'Week Start Date', position: 'insideBottom', offset: -10, fontSize: 11, fill: '#64748B' }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11 }}
+                      label={{ value: 'Weekly Units', angle: -90, position: 'insideLeft', fontSize: 11, fill: '#64748B' }}
+                    />
+                    <Tooltip
+                      formatter={(value: unknown, name: string) => {
+                        if (Array.isArray(value) && value.length === 2) {
+                          return [`${formatNumber(Number(value[0]), 1)} – ${formatNumber(Number(value[1]), 1)} units`, name];
+                        }
+                        return [`${formatNumber(Number(value), 1)} units`, name];
+                      }}
+                    />
+                    <Legend verticalAlign="top" height={28} />
                     <Area
                       type="monotone"
-                      dataKey="upper80"
-                      name="80% Upper"
-                      stroke="none"
-                      fill="#BAE6FD"
-                      fillOpacity={0.5}
+                      dataKey="range80"
+                      name="80% Uncertainty Interval"
+                      stroke="#D4AF37"
+                      strokeOpacity={0.6}
+                      strokeWidth={1}
+                      fill="#D4AF37"
+                      fillOpacity={0.22}
+                      connectNulls={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="actual"
-                      name="Actual Units"
-                      stroke="#0F172A"
-                      strokeWidth={2}
-                      dot={{ r: 2 }}
+                      name="Historical Actuals"
+                      stroke="#37441E"
+                      strokeWidth={2.25}
+                      dot={{ r: 2.5 }}
+                      connectNulls={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="predicted"
                       name="Predicted Units"
                       stroke="#0284C7"
-                      strokeWidth={2}
+                      strokeWidth={2.25}
                       strokeDasharray="5 3"
-                      dot={{ r: 2 }}
+                      dot={{ r: 3 }}
+                      connectNulls={false}
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -302,23 +429,27 @@ export function ForecastsPage() {
 
           <div className="grid gap-5 lg:grid-cols-2">
             <ChartCard
-              title="Top Category Totals (Current Forecast)"
+              title="Top Category Totals (Active Forecast)"
               subtitle="Summed predicted units across selected horizon"
             >
-              {!forecast || forecast.category_totals.length === 0 ? (
+              {!activeSummary || activeSummary.categoryTotals.length === 0 ? (
                 <EmptyState
-                  title="Run a forecast to compare categories"
-                  description="Category totals appear after generating a forecast."
+                  title="No forecast selected"
+                  description="Select a saved forecast run or generate a new forecast to compare categories."
                 />
               ) : (
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={forecast.category_totals.slice(0, 10)} layout="vertical" margin={{ left: 20 }}>
+                    <BarChart
+                      data={activeSummary.categoryTotals.slice(0, 10)}
+                      layout="vertical"
+                      margin={{ left: 20, right: 16 }}
+                    >
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                       <XAxis type="number" tick={{ fontSize: 11 }} />
-                      <YAxis type="category" dataKey="category_name_en" width={125} tick={{ fontSize: 11 }} />
-                      <Tooltip />
-                      <Bar dataKey="predicted_qty" name="Predicted Units" fill="#0284C7" radius={[0, 4, 4, 0]} />
+                      <YAxis type="category" dataKey="category_name_en" width={130} tick={{ fontSize: 11 }} />
+                      <Tooltip formatter={(v: unknown) => [`${formatNumber(Number(v), 1)} units`, 'Predicted']} />
+                      <Bar dataKey="predicted_qty" name="Predicted Units" fill="#37441E" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -327,7 +458,7 @@ export function ForecastsPage() {
 
             <ChartCard
               title="Saved Forecast History"
-              subtitle="Persisted PostgreSQL forecast runs (click to load)"
+              subtitle="Persisted PostgreSQL forecast runs (click any row to inspect)"
             >
               {history.length === 0 ? (
                 <EmptyState
@@ -346,24 +477,29 @@ export function ForecastsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {history.map((run) => (
-                        <tr
-                          key={run.id}
-                          onClick={() => void handleLoadRun(run.id)}
-                          className="cursor-pointer hover:bg-slate-50"
-                        >
-                          <td className="px-3 py-2 font-medium text-slate-800">
-                            {run.horizon_label} ({run.horizon_weeks}w)
-                          </td>
-                          <td className="px-3 py-2 text-slate-600">
-                            {run.category_filter || 'All (74)'}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono text-slate-800">
-                            {formatNumber(run.total_predicted_units, 1)}
-                          </td>
-                          <td className="px-3 py-2 text-slate-500">{formatDateTime(run.created_at)}</td>
-                        </tr>
-                      ))}
+                      {history.map((run) => {
+                        const isSelected = !forecast && selectedRunSummary?.id === run.id;
+                        return (
+                          <tr
+                            key={run.id}
+                            onClick={() => void handleLoadRun(run)}
+                            className={`cursor-pointer transition-colors ${
+                              isSelected ? 'bg-[#37441E]/10 font-medium' : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <td className="px-3 py-2 font-medium text-slate-800">
+                              {run.horizon_label} ({run.horizon_weeks}w)
+                            </td>
+                            <td className="px-3 py-2 text-slate-600">
+                              {run.category_filter || 'All (74)'}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono text-slate-800">
+                              {formatNumber(run.total_predicted_units, 1)}
+                            </td>
+                            <td className="px-3 py-2 text-slate-500">{formatDateTime(run.created_at)}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

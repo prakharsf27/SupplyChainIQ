@@ -14,7 +14,7 @@ import type { HealthResponse } from '../types/health';
 import { formatDateTime } from '../utils/formatters';
 
 export function SettingsPage() {
-  const { user, hasRole } = useAuth();
+  const { user, hasRole, refreshUser } = useAuth();
   const isAdmin = hasRole('admin');
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -25,14 +25,14 @@ export function SettingsPage() {
     setLoading(true);
     setError(null);
     try {
-      const h = await fetchBackendHealth();
+      const [h] = await Promise.all([fetchBackendHealth(), refreshUser()]);
       setHealth(h.data);
     } catch (err) {
       setError(extractApiError(err, 'Failed to load settings.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshUser]);
 
   useEffect(() => {
     void loadData();
@@ -100,13 +100,22 @@ export function SettingsPage() {
                   {health.database.status} ({health.database.latency_ms ?? '—'} ms)
                 </dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Amazon Bedrock</dt>
+              <div className="flex justify-between border-b border-slate-100 pb-2">
+                <dt className="text-slate-500">AI Copilot Provider</dt>
                 <dd>
-                  <StatusBadge
-                    label={health.capabilities.bedrock_configured ? 'Configured' : 'Not configured (P6)'}
-                    tone={health.capabilities.bedrock_configured ? 'success' : 'warning'}
-                  />
+                  {health.capabilities.gemini_configured ? (
+                    <StatusBadge label="Google Gemini (Configured)" tone="success" />
+                  ) : health.capabilities.bedrock_configured ? (
+                    <StatusBadge label="Amazon Bedrock (Configured)" tone="success" />
+                  ) : (
+                    <StatusBadge label="Unavailable" tone="warning" />
+                  )}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Configured Model</dt>
+                <dd className="font-mono text-slate-800">
+                  {health.capabilities.ai_model || 'Not configured'}
                 </dd>
               </div>
             </dl>

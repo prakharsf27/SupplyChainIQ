@@ -82,12 +82,37 @@ export function InventoryPage() {
     }
   }
 
+  const scenarioKey = (s: {
+    scenario_name: string;
+    category_name_en?: string | null;
+    current_stock: number;
+    lead_time_days: number;
+    safety_stock_days: number;
+    planning_period_days: number;
+  }) =>
+    [
+      s.scenario_name.trim().toLowerCase(),
+      s.category_name_en || '',
+      s.current_stock,
+      s.lead_time_days,
+      s.safety_stock_days,
+      s.planning_period_days,
+    ].join('|');
+
+  const keyCounts = new Map<string, number>();
+  for (const s of scenarios) {
+    const k = scenarioKey(s);
+    keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+  }
+
   const comparisonData = scenarios.slice(0, 8).map((s) => ({
-    name: s.scenario_name.slice(0, 14),
+    name: `${s.scenario_name.slice(0, 12)}${s.id ? ` #${s.id.slice(0, 4)}` : ''}`,
     current: s.current_stock,
     reorder_point: s.reorder_point,
     replenish: s.suggested_replenishment_qty,
   }));
+
+  const isDuplicateDraft = form.save && keyCounts.has(scenarioKey(form));
 
   return (
     <div className="space-y-6">
@@ -220,6 +245,13 @@ export function InventoryPage() {
             Save scenario to PostgreSQL for comparison
           </label>
 
+          {isDuplicateDraft && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+              A saved scenario with this exact name and parameters already exists. Consider renaming
+              it so comparisons remain easy to distinguish.
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={!canSimulate || submitting}
@@ -301,7 +333,7 @@ export function InventoryPage() {
                 <tr>
                   <th className="px-3 py-2">Scenario</th>
                   <th className="px-3 py-2">Category</th>
-                  <th className="px-3 py-2 text-right">Stock</th>
+                  <th className="px-3 py-2">Inputs (Stock / LT / SS / Plan)</th>
                   <th className="px-3 py-2 text-right">Reorder Pt</th>
                   <th className="px-3 py-2 text-right">Replenish</th>
                   <th className="px-3 py-2">Risk</th>
@@ -310,37 +342,59 @@ export function InventoryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {scenarios.map((s) => (
-                  <tr key={s.id}>
-                    <td className="px-3 py-2 font-medium text-slate-800">
-                      {s.scenario_name}{' '}
-                      <StatusBadge label="SIM" tone="purple" />
-                    </td>
-                    <td className="px-3 py-2 text-slate-600">{s.category_name_en || '—'}</td>
-                    <td className="px-3 py-2 text-right font-mono">{formatNumber(s.current_stock, 0)}</td>
-                    <td className="px-3 py-2 text-right font-mono">{formatNumber(s.reorder_point, 1)}</td>
-                    <td className="px-3 py-2 text-right font-mono">{formatNumber(s.suggested_replenishment_qty, 1)}</td>
-                    <td className="px-3 py-2">
-                      <StatusBadge
-                        label={s.risk_band}
-                        tone={s.risk_band === 'High' ? 'danger' : s.risk_band === 'Medium' ? 'warning' : 'success'}
-                      />
-                    </td>
-                    <td className="px-3 py-2 text-slate-500">{formatDateTime(s.created_at)}</td>
-                    <td className="px-3 py-2 text-right">
-                      {canSimulate && s.id && (
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(s.id!)}
-                          aria-label={`Delete ${s.scenario_name}`}
-                          className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {scenarios.map((s) => {
+                  const isDup = (keyCounts.get(scenarioKey(s)) || 0) > 1;
+                  return (
+                    <tr key={s.id}>
+                      <td className="px-3 py-2 font-medium text-slate-800">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{s.scenario_name}</span>
+                          <StatusBadge label="SIMULATED" tone="purple" />
+                          {s.id && (
+                            <span className="font-mono text-[10px] text-slate-400">
+                              #{s.id.slice(0, 6)}
+                            </span>
+                          )}
+                          {isDup && <StatusBadge label="Duplicate inputs" tone="warning" />}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-slate-600">{s.category_name_en || 'N/A'}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-600">
+                        {formatNumber(s.current_stock, 0)} / {s.lead_time_days}d / {s.safety_stock_days}d /{' '}
+                        {s.planning_period_days}d
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">{formatNumber(s.reorder_point, 1)}</td>
+                      <td className="px-3 py-2 text-right font-mono">
+                        {formatNumber(s.suggested_replenishment_qty, 1)}
+                      </td>
+                      <td className="px-3 py-2">
+                        <StatusBadge
+                          label={s.risk_band}
+                          tone={
+                            s.risk_band === 'High'
+                              ? 'danger'
+                              : s.risk_band === 'Medium'
+                                ? 'warning'
+                                : 'success'
+                          }
+                        />
+                      </td>
+                      <td className="px-3 py-2 text-slate-500">{formatDateTime(s.created_at)}</td>
+                      <td className="px-3 py-2 text-right">
+                        {canSimulate && s.id && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(s.id!)}
+                            aria-label={`Delete ${s.scenario_name}`}
+                            className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

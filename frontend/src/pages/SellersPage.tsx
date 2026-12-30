@@ -3,6 +3,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -101,23 +103,118 @@ export function SellersPage() {
         </p>
       </div>
 
-      <ChartCard
-        title="Geographic Distribution of Marketplace Sellers"
-        subtitle="Top 12 states by fulfilled order volume"
-      >
-        <div className="h-60">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={geo}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-              <XAxis dataKey="state" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="total_orders" name="Orders Fulfilled" fill="#0284C7" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="seller_count" name="Seller Count" fill="#0F172A" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </ChartCard>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <ChartCard
+          title="Geographic Distribution of Marketplace Sellers"
+          subtitle="Top 12 states by fulfilled order volume"
+        >
+          {geo.length === 0 ? (
+            <EmptyState
+              title="No geographic data"
+              description="Seller distribution by state will appear when backend data loads."
+            />
+          ) : (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={geo} margin={{ bottom: 18, left: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis
+                    dataKey="state"
+                    tick={{ fontSize: 11 }}
+                    label={{ value: 'Brazilian State', position: 'insideBottom', offset: -10, fontSize: 11, fill: '#64748B' }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11 }}
+                    label={{ value: 'Count', angle: -90, position: 'insideLeft', fontSize: 11, fill: '#64748B' }}
+                  />
+                  <Tooltip
+                    formatter={(value: unknown, name: string) => [
+                      Number(value).toLocaleString(),
+                      name,
+                    ]}
+                  />
+                  <Legend verticalAlign="top" height={26} />
+                  <Bar dataKey="total_orders" name="Orders Fulfilled" fill="#37441E" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="seller_count" name="Seller Count" fill="#D4AF37" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Reliability Score (Current Page)"
+          subtitle="Stable sellers (olive) vs. insufficient-history sellers (gold)"
+          action={
+            <div className="flex items-center gap-3 text-[11px] text-slate-600">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#37441E]" /> Stable
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#D4AF37]" /> Low sample
+              </span>
+            </div>
+          }
+        >
+          {!tableData || tableData.items.length === 0 ? (
+            <EmptyState
+              title="No seller scores to plot"
+              description="Adjust state or minimum orders filter to view seller reliability."
+            />
+          ) : (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={tableData.items
+                    .filter((s) => s.reliability_score !== null)
+                    .slice(0, 12)
+                    .map((s) => ({
+                      seller: `${s.seller_id.slice(0, 6)}… (${s.seller_state})`,
+                      reliability_score: s.reliability_score ?? 0,
+                      insufficient_history: s.insufficient_history,
+                      total_orders: s.total_orders,
+                    }))}
+                  margin={{ bottom: 26, left: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis
+                    dataKey="seller"
+                    tick={{ fontSize: 9 }}
+                    interval={0}
+                    angle={-25}
+                    textAnchor="end"
+                    height={46}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11 }}
+                    label={{ value: 'Score (0–100)', angle: -90, position: 'insideLeft', fontSize: 11, fill: '#64748B' }}
+                  />
+                  <Tooltip
+                    formatter={(value: unknown, _name: string, item: { payload?: { insufficient_history?: boolean; total_orders?: number } }) => [
+                      `${Number(value).toFixed(1)} / 100 (${item?.payload?.total_orders ?? 0} orders${
+                        item?.payload?.insufficient_history ? ', low sample' : ''
+                      })`,
+                      'Reliability Score',
+                    ]}
+                  />
+                  <Bar dataKey="reliability_score" name="Reliability Score" radius={[4, 4, 0, 0]}>
+                    {tableData.items
+                      .filter((s) => s.reliability_score !== null)
+                      .slice(0, 12)
+                      .map((entry) => (
+                        <Cell
+                          key={entry.seller_id}
+                          fill={entry.insufficient_history ? '#D4AF37' : '#37441E'}
+                        />
+                      ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCard>
+      </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -245,15 +342,23 @@ export function SellersPage() {
                 <p className="mt-1 text-lg font-semibold">{detail.avg_review_score ?? '—'} / 5</p>
               </div>
             </div>
-            <div className="h-56">
+            <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={detail.monthly_trend}>
+                <LineChart data={detail.monthly_trend} margin={{ bottom: 18, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
+                  <XAxis
+                    dataKey="month"
+                    tick={{ fontSize: 10 }}
+                    label={{ value: 'Month', position: 'insideBottom', offset: -10, fontSize: 11, fill: '#64748B' }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 10 }}
+                    label={{ value: 'Orders', angle: -90, position: 'insideLeft', fontSize: 11, fill: '#64748B' }}
+                  />
                   <Tooltip />
-                  <Line type="monotone" dataKey="total_orders" name="Orders" stroke="#0F172A" strokeWidth={2} />
-                  <Line type="monotone" dataKey="delayed_orders" name="Delayed" stroke="#EF4444" strokeWidth={2} />
+                  <Legend verticalAlign="top" height={24} />
+                  <Line type="monotone" dataKey="total_orders" name="Total Orders" stroke="#37441E" strokeWidth={2} />
+                  <Line type="monotone" dataKey="delayed_orders" name="Delayed Orders" stroke="#DC2626" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

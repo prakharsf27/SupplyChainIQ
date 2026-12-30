@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -21,6 +22,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, fullName: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<User | null>;
   hasRole: (...roles: UserRole[]) => boolean;
 }
 
@@ -32,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.localStorage.getItem(TOKEN_STORAGE_KEY),
   );
   const [isLoading, setIsLoading] = useState(true);
+  const lastRefreshRef = useRef<number>(0);
 
   const clearSession = useCallback(() => {
     window.localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -41,6 +44,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     registerUnauthorizedHandler(clearSession);
+  }, [clearSession]);
+
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    const saved = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!saved) return null;
+    try {
+      const me = await authApi.me();
+      lastRefreshRef.current = Date.now();
+      setUser(me);
+      setToken(saved);
+      return me;
+    } catch {
+      clearSession();
+      return null;
+    }
   }, [clearSession]);
 
   useEffect(() => {
@@ -54,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const me = await authApi.me();
         if (active) {
+          lastRefreshRef.current = Date.now();
           setUser(me);
           setToken(saved);
         }
@@ -69,8 +88,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [clearSession]);
 
+  // Refresh permissions when the user returns to the tab (throttled to 30s)
+  // so backend role updates propagate without forcing a manual logout/login.
+  useEffect(() => {
+    function handleFocus() {
+      if (!window.localStorage.getItem(TOKEN_STORAGE_KEY)) return;
+      if (Date.now() - lastRefreshRef.current < 30_000) return;
+      void refreshUser();
+    }
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [refreshUser]);
+
   const login = useCallback(async (email: string, password: string) => {
     const res = await authApi.login(email, password);
+    lastRefreshRef.current = Date.now();
     window.localStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
     setToken(res.access_token);
     setUser(res.user);
@@ -78,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (email: string, fullName: string, password: string) => {
     const res = await authApi.register(email, fullName, password);
+    lastRefreshRef.current = Date.now();
     window.localStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
     setToken(res.access_token);
     setUser(res.user);
@@ -108,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        refreshUser,
         hasRole,
       }}
     >

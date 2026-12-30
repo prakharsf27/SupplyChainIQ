@@ -22,6 +22,16 @@ _STARTED_AT = time.monotonic()
 def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
     db_status, latency_ms, error = check_database_health()
     overall = "healthy" if db_status == "connected" else "degraded"
+    if settings.is_gemini_configured:
+        ai_provider = "gemini"
+        ai_model: str | None = settings.gemini_model
+    elif settings.is_bedrock_configured:
+        ai_provider = "bedrock"
+        ai_model = settings.bedrock_model_id
+    else:
+        ai_provider = "unavailable"
+        ai_model = None
+
     return HealthResponse(
         status=overall,
         service=settings.app_name,
@@ -30,7 +40,12 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         timestamp=datetime.now(UTC),
         uptime_seconds=round(time.monotonic() - _STARTED_AT, 2),
         database=DatabaseHealth(status=db_status, latency_ms=latency_ms, error=error),  # type: ignore[arg-type]
-        capabilities=ServiceStatus(bedrock_configured=settings.is_bedrock_configured),
+        capabilities=ServiceStatus(
+            bedrock_configured=settings.is_bedrock_configured,
+            gemini_configured=settings.is_gemini_configured,
+            ai_provider=ai_provider,  # type: ignore[arg-type]
+            ai_model=ai_model,
+        ),
     )
 
 

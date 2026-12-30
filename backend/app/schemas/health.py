@@ -12,7 +12,10 @@ class DatabaseHealth(BaseModel):
 
 class ServiceStatus(BaseModel):
     bedrock_configured: bool
-    phase: str = "Phase 1 — Foundation"
+    gemini_configured: bool = False
+    ai_provider: Literal["gemini", "bedrock", "unavailable"] = "unavailable"
+    ai_model: str | None = None
+    phase: str = "Phase 8 — Production"
 
 
 class HealthResponse(BaseModel):

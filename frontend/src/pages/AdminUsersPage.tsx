@@ -33,7 +33,7 @@ const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
 };
 
 export function AdminUsersPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, refreshUser } = useAuth();
 
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,14 +48,14 @@ export function AdminUsersPage() {
     setLoading(true);
     setError(null);
     try {
-      const list = await authApi.listUsers();
+      const [list] = await Promise.all([authApi.listUsers(), refreshUser()]);
       setUsers(list);
     } catch (err) {
       setError(extractApiError(err, 'Failed to load registered users.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshUser]);
 
   useEffect(() => {
     void loadUsers();
